@@ -59,7 +59,20 @@ async function isStoreDataHealthy(): Promise<boolean> {
 // Issuing the rewrite ourselves sidesteps that asymmetry entirely.
 const AREA_URL_PATTERN = /^(\/en)?\/buy-used-furniture-([a-z0-9-]+)$/;
 
+// Old slug from before the "service-" prefix was dropped — the legacy
+// static HTML pages (repo root) and old backlinks/Search Console still
+// point here, and it was 404ing (Search Console: "Not found (404)").
+// 308 it to the current page instead of leaving link equity to die.
+const LEGACY_HOME_FURNITURE_PATTERN = /^(\/en)?\/service-buy-used-home-furniture$/;
+
 export default async function middleware(request: NextRequest) {
+  const legacyMatch = LEGACY_HOME_FURNITURE_PATTERN.exec(request.nextUrl.pathname);
+  if (legacyMatch) {
+    const url = request.nextUrl.clone();
+    url.pathname = `${legacyMatch[1] ?? ""}/buy-used-home-furniture`;
+    return NextResponse.redirect(url, 308);
+  }
+
   // Canonical domain is www (SITE_URL) — both aldabouqi.com and
   // www.aldabouqi.com serve the site independently otherwise, which an
   // SEO crawl flagged as duplicate-domain content (site owner,

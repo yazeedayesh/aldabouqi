@@ -10,15 +10,24 @@ import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/store/checkout">) {
   const { locale } = await params;
-  return buildMetadata({
-    title: locale === "en" ? "Checkout | Aldabouqi Used Furniture" : "إتمام الطلب | شركة الدابوقي",
-    description:
-      locale === "en"
-        ? "Complete your cash-on-delivery order."
-        : "أكمل طلبك — الدفع نقداً عند الاستلام.",
-    path: "/store/checkout",
-    locale: locale as Locale,
-  });
+  return {
+    ...buildMetadata({
+      title: locale === "en" ? "Checkout | Aldabouqi Used Furniture" : "إتمام الطلب | شركة الدابوقي",
+      description:
+        locale === "en"
+          ? "Complete your cash-on-delivery order."
+          : "أكمل طلبك — الدفع نقداً عند الاستلام.",
+      path: "/store/checkout",
+      locale: locale as Locale,
+    }),
+    // This page is only ever meaningful with a ?product= query (the
+    // metadata path above, like every other page's, can't carry one), so
+    // its canonical/OG URL always resolves to the bare, query-less path.
+    // Google was crawling that exact canonical URL directly — which
+    // 404s, since there's no product to check out — hence Search Console
+    // flagging it. Same fix as order-confirmation: just don't index it.
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function CheckoutPage({
