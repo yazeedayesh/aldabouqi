@@ -35,7 +35,15 @@ export function useSwipeIndex(count: number) {
     // LAST child instead of the first. Force the real first slide into
     // view on mount so the gallery always opens on slide 0, regardless of
     // the browser's native RTL scroll-origin convention.
+    //
+    // scrollIntoView's `block` option isn't scoped to `root` — even with
+    // "nearest" it can still bubble up and scroll the whole page (every
+    // product card on the grid mounts one of these, so any card not yet
+    // fully in view was yanking the window to itself). Snapshot/restore
+    // the page scroll position around the call so only `root` moves.
+    const pageScrollY = window.scrollY;
     slides[0]?.scrollIntoView({ behavior: "instant" as ScrollBehavior, inline: "center", block: "nearest" });
+    if (window.scrollY !== pageScrollY) window.scrollTo(window.scrollX, pageScrollY);
 
     const ratios = new Map<Element, number>();
     const observer = new IntersectionObserver(
