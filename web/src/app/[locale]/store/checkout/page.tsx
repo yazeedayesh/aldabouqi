@@ -5,27 +5,27 @@ import { PageHero } from "@/components/layout/page-hero";
 import { getDb } from "@/db";
 import { products } from "@/db/schema";
 import { CheckoutForm } from "./checkout-form";
-import { buildMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/store/checkout">) {
   const { locale } = await params;
+  // Deliberately NOT built via buildMetadata(): that helper always sets
+  // alternates.canonical / openGraph.url to the bare, query-less path
+  // (metadata can't carry the required ?product= query) — which told
+  // Google the canonical URL for this content is /store/checkout, a URL
+  // that notFound()s below on every direct visit. Google kept re-crawling
+  // that stated canonical and Search Console kept flagging it as a 404.
+  // robots:noindex alone (the previous fix) doesn't stop that: noindex
+  // controls indexing, not whether Google verifies a declared canonical.
+  // Omitting canonical/og:url here removes the signal causing the
+  // re-crawl in the first place — nothing should ever link to or share
+  // this bare URL anyway.
   return {
-    ...buildMetadata({
-      title: locale === "en" ? "Checkout | Aldabouqi Used Furniture" : "إتمام الطلب | شركة الدابوقي",
-      description:
-        locale === "en"
-          ? "Complete your cash-on-delivery order."
-          : "أكمل طلبك — الدفع نقداً عند الاستلام.",
-      path: "/store/checkout",
-      locale: locale as Locale,
-    }),
-    // This page is only ever meaningful with a ?product= query (the
-    // metadata path above, like every other page's, can't carry one), so
-    // its canonical/OG URL always resolves to the bare, query-less path.
-    // Google was crawling that exact canonical URL directly — which
-    // 404s, since there's no product to check out — hence Search Console
-    // flagging it. Same fix as order-confirmation: just don't index it.
+    title: locale === "en" ? "Checkout | Aldabouqi Used Furniture" : "إتمام الطلب | شركة الدابوقي",
+    description:
+      locale === "en"
+        ? "Complete your cash-on-delivery order."
+        : "أكمل طلبك — الدفع نقداً عند الاستلام.",
     robots: { index: false, follow: false },
   };
 }
