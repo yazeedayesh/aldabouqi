@@ -3,12 +3,15 @@ import { PageHero } from "@/components/layout/page-hero";
 import { StoreHero } from "@/components/store/store-hero";
 import { CategoryStrip, type CategoryStripItem } from "@/components/store/category-strip";
 import { StorePageContent } from "@/components/store/store-page-content";
+import { BudgetKit } from "@/components/store/budget-kit";
+import { AskForIt } from "@/components/store/ask-for-it";
 import { StoreUnavailable } from "@/components/store/store-unavailable";
 import { buildMetadata } from "@/lib/seo";
 import { getCachedCategories, getCachedProducts } from "@/lib/store-data";
 import { getStoreWhatsAppNumber } from "@/lib/business";
 import { formatItemCount } from "@/lib/format-count";
 import { pickHeroProduct, representativeImage } from "@/lib/store-representative";
+import { conditionBarCount, conditionExplainer, conditionLabels } from "@/lib/condition-content";
 import type { Locale } from "@/i18n/routing";
 
 // Matches the cached catalog's own revalidate window (lib/store-data.ts) —
@@ -45,6 +48,7 @@ const content = {
     notFoundBody: "قلّنا شو بدك، ومنخبرك أول ما توصل قطعة مناسبة.",
     notFoundCta: "اطلبها منا",
     emptyResultsTitle: "ما في إشي مطابق هلأ",
+    conditionExplainerTitle: "شو يعني «ممتازة»؟",
     sortLabel: "ترتيب حسب",
     sortOptions: [
       { value: "newest" as const, label: "الأحدث" },
@@ -80,6 +84,7 @@ const content = {
     notFoundBody: "Tell us what you need and we'll message you once a matching piece arrives.",
     notFoundCta: "Tell us",
     emptyResultsTitle: "Nothing matches right now",
+    conditionExplainerTitle: 'What does "Excellent" mean?',
     sortLabel: "Sort by",
     sortOptions: [
       { value: "newest" as const, label: "Newest" },
@@ -184,6 +189,34 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
           content={c}
         />
       </div>
+      <BudgetKit locale={loc} allProducts={allProducts} whatsappPhoneE164={storeWhatsapp} />
+      <AskForIt locale={loc} whatsappPhoneE164={storeWhatsapp} />
+
+      {/* "شو يعني ممتازة؟" (brief §2.2.i) */}
+      <section className="border-t border-border bg-card py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-12">
+          <h2 className="mb-7 font-heading text-2xl font-black">{c.conditionExplainerTitle}</h2>
+          <div className="grid gap-8 sm:grid-cols-3">
+            {(["excellent", "good", "fair"] as const).map((condition) => (
+              <div key={condition} className="grid content-start gap-2">
+                <span className="inline-flex items-center gap-[5px]" aria-hidden>
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className={
+                        "h-[10px] w-[22px] rounded-full " +
+                        (i < conditionBarCount[condition] ? "bg-primary-dark" : "bg-border")
+                      }
+                    />
+                  ))}
+                </span>
+                <h3 className="font-heading text-lg font-extrabold">{conditionLabels[loc][condition]}</h3>
+                <p className="text-muted-foreground">{conditionExplainer[loc][condition]}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </>
   );
 }

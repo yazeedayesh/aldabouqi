@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
+import { categoryToAskOptionIndex } from "@/components/store/ask-for-it";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductDetailPanel } from "@/components/store/product-detail-panel";
 import { StoreFilterBar } from "@/components/store/store-filter-rail";
@@ -160,6 +161,16 @@ export function StorePageContent({
     return items;
   }, [view.products, isStoreRootDefaultView]);
 
+  // The full "ما لقيت طلبك؟" section only lives on /store itself — from a
+  // category page this crosses over there, optionally pre-selecting the
+  // matching option for an empty category (brief §2.2.d/i).
+  const askHref =
+    !activeCategorySlug
+      ? "#ask"
+      : activeCategorySlug in categoryToAskOptionIndex
+        ? `/store?need=${categoryToAskOptionIndex[activeCategorySlug]}#ask`
+        : "/store#ask";
+
   return (
     <div className="px-4 sm:px-6 lg:px-12">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5">
@@ -200,7 +211,7 @@ export function StorePageContent({
           if (item.kind === "sell-tile") {
             return <SellTile key="sell-tile" content={content} />;
           }
-          return <AskTile key="ask-tile" fullWidth={item.fullWidth} content={content} />;
+          return <AskTile key="ask-tile" fullWidth={item.fullWidth} href={askHref} content={content} />;
         })}
       </div>
 
@@ -231,9 +242,11 @@ function SellTile({ content }: { content: { sellTitle: string; sellBody: string;
 /** Always the grid's last cell: "ما لقيت طلبك؟" teaser linking to the full #ask section — becomes the full-width empty-results tile when there are no matches at all (brief §2.2.d/g). */
 function AskTile({
   fullWidth,
+  href,
   content,
 }: {
   fullWidth: boolean;
+  href: string;
   content: { notFoundTitle: string; notFoundBody: string; notFoundCta: string; emptyResultsTitle: string };
 }) {
   return (
@@ -249,7 +262,7 @@ function AskTile({
       </h3>
       <p className="text-sm text-primary-dark/80">{content.notFoundBody}</p>
       <a
-        href="#ask"
+        href={href}
         className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-bold text-ink-foreground"
       >
         {content.notFoundCta}
