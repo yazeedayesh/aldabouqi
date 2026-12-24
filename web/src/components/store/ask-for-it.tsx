@@ -148,26 +148,31 @@ export function AskForIt({ locale, whatsappPhoneE164 }: { locale: "ar" | "en"; w
       <div className="flex-1 basis-[320px] space-y-3.5 rounded-[24px] border border-border bg-card p-6">
         <span className="text-sm text-muted-foreground">{c.previewLabel}</span>
         <p className="rounded-[18px] rounded-tl-sm bg-mint p-4 text-[17px]">{message ?? c.previewEmpty}</p>
-        <a
-          href={message ? buildWhatsAppLinkFor(whatsappPhoneE164, message) : undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-disabled={!message}
-          onClick={(e) => {
-            if (!message) {
-              e.preventDefault();
-              return;
-            }
-            logInquiry();
-          }}
-          className={cn(
-            "flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-bold",
-            message ? "bg-whatsapp text-whatsapp-foreground" : "pointer-events-none bg-secondary text-muted-foreground"
-          )}
-        >
-          <MessageCircle className="size-4" strokeWidth={1.8} />
-          {c.send}
-        </a>
+        {/* A disabled state renders as a real <button>, not an <a> with no
+            href — an anchor without href isn't crawlable or a real link
+            (Lighthouse's crawlable-anchors audit, and keyboard/AT users get
+            a non-link that LOOKS like one otherwise). */}
+        {message ? (
+          <a
+            href={buildWhatsAppLinkFor(whatsappPhoneE164, message)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={logInquiry}
+            className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-whatsapp px-5 text-sm font-bold text-whatsapp-foreground"
+          >
+            <MessageCircle className="size-4" strokeWidth={1.8} />
+            {c.send}
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-secondary px-5 text-sm font-bold text-muted-foreground"
+          >
+            <MessageCircle className="size-4" strokeWidth={1.8} />
+            {c.send}
+          </button>
+        )}
       </div>
     </section>
   );
