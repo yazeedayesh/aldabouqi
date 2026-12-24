@@ -43,8 +43,8 @@ export function StoreHero({
 
   return (
     <section className="mx-auto max-w-7xl px-4 pt-7 pb-10 sm:px-6 lg:px-12">
-      <div className="grid gap-8 lg:grid-cols-[5fr_7fr] lg:items-stretch">
-        <div className="flex flex-col justify-center gap-5 py-3">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[5fr_7fr] lg:items-stretch">
+        <div className="flex min-w-0 flex-col justify-center gap-5 py-3">
           <h1 className="font-heading text-[32px] leading-[1.3] font-black sm:text-[42px] lg:text-[50px]">{title}</h1>
           <p className="max-w-md text-[17px] text-muted-foreground">{subtitle}</p>
 
@@ -55,7 +55,7 @@ export function StoreHero({
               name="q"
               aria-label={searchLabel}
               placeholder={searchPlaceholder}
-              className="h-12 flex-1 border-0 bg-transparent outline-none placeholder:text-muted-foreground"
+              className="h-12 min-w-0 flex-1 border-0 bg-transparent outline-none placeholder:text-muted-foreground"
             />
             <button
               type="submit"
@@ -65,7 +65,7 @@ export function StoreHero({
             </button>
           </form>
 
-          <div className="scroll -mx-4 flex flex-wrap gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="flex flex-wrap gap-2">
             {quickTerms[locale].map((term) => (
               <Link
                 key={term}
