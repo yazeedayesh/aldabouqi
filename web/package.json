@@ -13,7 +13,9 @@
     "db:migrate-image-order": "dotenv -e .env.local -- tsx scripts/migrate-image-order.ts",
     "db:migrate-admin-v2": "dotenv -e .env.local -- tsx scripts/migrate-admin-v2.ts",
     "db:migrate-store-whatsapp": "dotenv -e .env.local -- tsx scripts/migrate-store-whatsapp.ts",
-    "db:fix-store-content": "dotenv -e .env.local -- tsx scripts/fix-store-content.ts"
+    "db:fix-store-content": "dotenv -e .env.local -- tsx scripts/fix-store-content.ts",
+    "audit:links": "tsx scripts/audit-links.ts",
+    "test": "tsx scripts/run-tests.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -44,6 +46,7 @@
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
+    "playwright": "^1.66.1",
     "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
