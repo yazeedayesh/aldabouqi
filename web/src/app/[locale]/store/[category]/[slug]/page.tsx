@@ -44,12 +44,21 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/store/[c
 
   const title = locale === "en" ? product.titleEn : product.titleAr;
   const description = locale === "en" ? product.descriptionEn : product.descriptionAr;
+  // The shortened titles from the brief's data cleanup (§3.1) dropped the
+  // word "مستعمل" ("used") that used to carry the "used furniture" keyword
+  // in the <title> — re-added here explicitly instead, split by whether
+  // this is an appliance or a furniture piece.
+  const usedKindAr = product.category === "appliances" ? "أجهزة مستعملة" : "أثاث مستعمل للبيع في عمّان";
   // Price appended only when known — "price on request" is never spelled out
   // in the <title> itself (brief §10.2).
   const pageTitle =
-    product.price != null
-      ? `${title} - ${product.price} ${locale === "en" ? "JOD" : "د.أ"} | ${BUSINESS.nameAr}`
-      : `${title} | ${BUSINESS.nameAr}`;
+    locale === "en"
+      ? product.price != null
+        ? `${title}, Used, for Sale in Amman - ${product.price} JOD | Aldabouqi`
+        : `${title}, Used, for Sale in Amman | Aldabouqi`
+      : product.price != null
+        ? `${title}، ${usedKindAr} - ${product.price} د.أ | الدابوقي`
+        : `${title}، ${usedKindAr} | الدابوقي`;
 
   return buildMetadata({
     title: pageTitle,

@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# local-only preview output from scripts/fix-store-content.ts's dry-run
+/scratch-rotated-images/
