@@ -187,7 +187,7 @@ export function ProductDetailPanel({
 
         <Link
           href={`/store/${product.category}/${product.slug}`}
-          className="text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-semibold text-primary-dark hover:underline"
         >
           {c.openFullPage}
         </Link>
