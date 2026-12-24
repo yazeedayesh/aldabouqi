@@ -88,13 +88,13 @@ export function BudgetKit({
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-8 px-4 sm:px-6 lg:px-12 lg:flex-nowrap">
         <div className="flex-1 basis-[340px] space-y-4.5">
           <h2 className="font-heading text-[28px] font-black sm:text-[32px] lg:text-[38px]">{c.title}</h2>
-          <p className="text-primary-dark/85">{c.subtitle}</p>
+          <p className="text-primary-dark">{c.subtitle}</p>
           <div>
             <label htmlFor="budget-range" className="flex items-baseline justify-between font-semibold">
               {c.budgetLabel}
               <span className="flex items-baseline gap-1.5">
                 <span className="font-heading text-[40px] font-black text-primary-dark">{budget}</span>
-                <span className="text-sm text-primary-dark/80">{c.unit}</span>
+                <span className="text-sm text-primary-dark">{c.unit}</span>
               </span>
             </label>
             <input

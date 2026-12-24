@@ -406,8 +406,8 @@ function TrustRow({ icon, title, body }: { icon: React.ReactNode; title: string;
     <div className="flex items-start gap-4">
       <span className="shrink-0 pt-0.5 text-primary-dark">{icon}</span>
       <div>
-        <h3 className="font-heading text-[19px] font-extrabold">{title}</h3>
-        <p className="text-[15px] text-primary-dark/85">{body}</p>
+        <h2 className="font-heading text-[19px] font-extrabold">{title}</h2>
+        <p className="text-[15px] text-primary-dark">{body}</p>
       </div>
     </div>
   );

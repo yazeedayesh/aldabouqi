@@ -260,7 +260,7 @@ function AskTile({
       <h3 className="font-heading text-lg font-extrabold text-primary-dark">
         {fullWidth ? content.emptyResultsTitle : content.notFoundTitle}
       </h3>
-      <p className="text-sm text-primary-dark/80">{content.notFoundBody}</p>
+      <p className="text-sm text-primary-dark">{content.notFoundBody}</p>
       <a
         href={href}
         className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-bold text-ink-foreground"

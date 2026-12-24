@@ -42,7 +42,7 @@ export function CategoryStrip({
             <Link
               key={item.slug}
               href={item.href}
-              aria-pressed={isActive}
+              aria-current={isActive ? "page" : undefined}
               className="flex w-[92px] shrink-0 flex-col items-center gap-2 text-center text-sm font-semibold lg:w-auto"
             >
               {isEmpty ? (
