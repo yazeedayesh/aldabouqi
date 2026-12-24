@@ -4,8 +4,7 @@ import { StorePageContent } from "@/components/store/store-page-content";
 import { StoreUnavailable } from "@/components/store/store-unavailable";
 import { buildMetadata } from "@/lib/seo";
 import { getCachedCategories, getCachedProducts } from "@/lib/store-data";
-import { getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
-import { BUSINESS } from "@/lib/constants";
+import { getStoreWhatsAppNumber } from "@/lib/business";
 import type { Locale } from "@/i18n/routing";
 
 // Matches the cached catalog's own revalidate window (lib/store-data.ts) —
@@ -18,26 +17,25 @@ const content = {
     metaTitle: "المتجر | شركة الدابوقي لشراء وبيع الأثاث المستعمل",
     metaDescription: "تصفح قطع الأثاث المستعمل المتوفرة لدى الدابوقي حالياً في عمان — غرف نوم، صالونات، مكاتب، وأجهزة كهربائية بأسعار مناسبة.",
     pageTitle: "المتجر",
+    headingLabel: "كل القطع",
     heroSubtitle: "قطع مفحوصة ومصنّفة حسب الحالة، بأسعار واضحة. تواصل معنا على واتساب لأي استفسار أو لترتيب المعاينة والتوصيل.",
     priceOnRequest: "السعر عند التواصل",
-    empty: "لا يوجد منتجات مطابقة لهذا الفلتر حالياً",
     noPhotoYet: "الصورة قيد الإضافة",
-    categoriesTitle: "الأقسام",
     allCategories: "كل الأقسام",
-    conditionTitle: "الحالة",
-    priceTitle: "السعر (د.أ)",
-    from: "من",
-    to: "إلى",
-    availabilityTitle: "التوفّر",
-    availableOnly: "متوفّر الآن فقط",
-    includeSold: "يشمل المباع",
-    sellTitle: "عندك عفش للبيع؟",
-    sellBody: "ابعتلنا صور القطع على واتساب ومنعطيك سعر عادل بسرعة.",
-    sellCta: "أرسل صور أثاثك",
-    filterButton: "فلترة",
-    resultsPrefix: "عرض",
-    resultsOf: "من",
-    resultsUnit: "قطعة",
+    allPrices: "كل الأسعار",
+    under150: "تحت 150",
+    price150To400: "150 إلى 400",
+    over400: "فوق 400",
+    excellentOnly: "حالة ممتازة بس",
+    includeSold: "مع المباع",
+    sellTitle: "عندك عفش بدك تبيعه؟",
+    sellBody: "ابعت الصور على واتساب، ومنعطيك سعر. الدفع نقدي بنفس الزيارة والنقل علينا.",
+    sellCta: "ابعت صور أثاثك",
+    sellMessage: "مرحباً، بدي أبيع أثاثي المستعمل",
+    notFoundTitle: "ما لقيت طلبك؟",
+    notFoundBody: "قلّنا شو بدك، ومنخبرك أول ما توصل قطعة مناسبة.",
+    notFoundCta: "اطلبها منا",
+    emptyResultsTitle: "ما في إشي مطابق هلأ",
     sortLabel: "ترتيب حسب",
     sortOptions: [
       { value: "newest" as const, label: "الأحدث" },
@@ -49,26 +47,25 @@ const content = {
     metaTitle: "Store | Aldabouqi Used Furniture",
     metaDescription: "Browse the used furniture currently available from Aldabouqi in Amman — bedrooms, salons, offices, and appliances at fair prices.",
     pageTitle: "Store",
+    headingLabel: "All items",
     heroSubtitle: "Inspected pieces, graded by condition, with clear prices. Message us on WhatsApp for any question or to arrange a viewing and delivery.",
     priceOnRequest: "Price on request",
-    empty: "No products match this filter right now",
     noPhotoYet: "Photo coming soon",
-    categoriesTitle: "Categories",
     allCategories: "All Categories",
-    conditionTitle: "Condition",
-    priceTitle: "Price (JOD)",
-    from: "From",
-    to: "To",
-    availabilityTitle: "Availability",
-    availableOnly: "Available now only",
+    allPrices: "All prices",
+    under150: "Under 150",
+    price150To400: "150 to 400",
+    over400: "Over 400",
+    excellentOnly: "Excellent condition only",
     includeSold: "Include sold",
     sellTitle: "Have furniture to sell?",
-    sellBody: "Send us photos on WhatsApp and we'll give you a fair price fast.",
+    sellBody: "Send the photos on WhatsApp and we'll give you a price. Cash on the same visit, we handle the pickup.",
     sellCta: "Send Your Furniture Photos",
-    filterButton: "Filter",
-    resultsPrefix: "Showing",
-    resultsOf: "of",
-    resultsUnit: "items",
+    sellMessage: "Hi, I'd like to sell my used furniture",
+    notFoundTitle: "Didn't find it?",
+    notFoundBody: "Tell us what you need and we'll message you once a matching piece arrives.",
+    notFoundCta: "Tell us",
+    emptyResultsTitle: "Nothing matches right now",
     sortLabel: "Sort by",
     sortOptions: [
       { value: "newest" as const, label: "Newest" },
@@ -76,11 +73,6 @@ const content = {
       { value: "priciest" as const, label: "Most Expensive" },
     ],
   },
-} as const;
-
-const conditionLabels = {
-  ar: { excellent: "ممتازة", good: "جيدة جدًا", fair: "جيدة" },
-  en: { excellent: "Excellent", good: "Very Good", fair: "Good" },
 } as const;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/store">) {
@@ -98,12 +90,11 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
   // No searchParams here by design — filtering/sorting/pagination all run
   // client-side against this cached catalog (see StorePageContent), which
   // is what keeps this page static/ISR instead of forced-dynamic.
-  let allProducts, allCategories, defaultNumber, storeWhatsapp;
+  let allProducts, allCategories, storeWhatsapp;
   try {
-    [allProducts, allCategories, defaultNumber, storeWhatsapp] = await Promise.all([
+    [allProducts, allCategories, storeWhatsapp] = await Promise.all([
       getCachedProducts(),
       getCachedCategories(),
-      getDefaultContactNumber(),
       getStoreWhatsAppNumber(),
     ]);
   } catch {
@@ -132,12 +123,11 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
       <div className="pb-14">
         <StorePageContent
           locale={loc}
+          headingLabel={c.headingLabel}
           categories={visibleCategories.map((cat) => ({ slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn }))}
           allProducts={allProducts}
-          defaultPhoneE164={defaultNumber?.phoneE164 ?? BUSINESS.phoneE164}
           storeWhatsappPhoneE164={storeWhatsapp}
           content={c}
-          conditionLabels={conditionLabels[loc]}
         />
       </div>
     </>

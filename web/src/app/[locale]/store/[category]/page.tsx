@@ -9,8 +9,8 @@ import { FaqSection } from "@/components/sections/faq-section";
 import { BreadcrumbJsonLd, FaqJsonLd, JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo";
 import { categoryContent } from "@/lib/category-content";
-import { BUSINESS, SITE_URL } from "@/lib/constants";
-import { getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
+import { SITE_URL } from "@/lib/constants";
+import { getStoreWhatsAppNumber } from "@/lib/business";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 3600;
@@ -36,24 +36,22 @@ export const revalidate = 3600;
 const content = {
   ar: {
     priceOnRequest: "السعر عند التواصل",
-    empty: "لا يوجد منتجات مطابقة لهذا الفلتر بهذا القسم حاليًا",
     noPhotoYet: "الصورة قيد الإضافة",
-    categoriesTitle: "الأقسام",
     allCategories: "كل الأقسام",
-    conditionTitle: "الحالة",
-    priceTitle: "السعر (د.أ)",
-    from: "من",
-    to: "إلى",
-    availabilityTitle: "التوفّر",
-    availableOnly: "متوفّر الآن فقط",
-    includeSold: "يشمل المباع",
-    sellTitle: "عندك عفش للبيع؟",
-    sellBody: "ابعتلنا صور القطع على واتساب ومنعطيك سعر عادل بسرعة.",
-    sellCta: "أرسل صور أثاثك",
-    filterButton: "فلترة",
-    resultsPrefix: "عرض",
-    resultsOf: "من",
-    resultsUnit: "قطعة",
+    allPrices: "كل الأسعار",
+    under150: "تحت 150",
+    price150To400: "150 إلى 400",
+    over400: "فوق 400",
+    excellentOnly: "حالة ممتازة بس",
+    includeSold: "مع المباع",
+    sellTitle: "عندك عفش بدك تبيعه؟",
+    sellBody: "ابعت الصور على واتساب، ومنعطيك سعر. الدفع نقدي بنفس الزيارة والنقل علينا.",
+    sellCta: "ابعت صور أثاثك",
+    sellMessage: "مرحباً، بدي أبيع أثاثي المستعمل",
+    notFoundTitle: "ما لقيت طلبك؟",
+    notFoundBody: "قلّنا شو بدك، ومنخبرك أول ما توصل قطعة مناسبة.",
+    notFoundCta: "اطلبها منا",
+    emptyResultsTitle: "ما في إشي مطابق هلأ",
     sortLabel: "ترتيب حسب",
     sortOptions: [
       { value: "newest" as const, label: "الأحدث" },
@@ -65,24 +63,22 @@ const content = {
   },
   en: {
     priceOnRequest: "Price on request",
-    empty: "No products match this filter in this category right now",
     noPhotoYet: "Photo coming soon",
-    categoriesTitle: "Categories",
     allCategories: "All Categories",
-    conditionTitle: "Condition",
-    priceTitle: "Price (JOD)",
-    from: "From",
-    to: "To",
-    availabilityTitle: "Availability",
-    availableOnly: "Available now only",
+    allPrices: "All prices",
+    under150: "Under 150",
+    price150To400: "150 to 400",
+    over400: "Over 400",
+    excellentOnly: "Excellent condition only",
     includeSold: "Include sold",
     sellTitle: "Have furniture to sell?",
-    sellBody: "Send us photos on WhatsApp and we'll give you a fair price fast.",
+    sellBody: "Send the photos on WhatsApp and we'll give you a price. Cash on the same visit, we handle the pickup.",
     sellCta: "Send Your Furniture Photos",
-    filterButton: "Filter",
-    resultsPrefix: "Showing",
-    resultsOf: "of",
-    resultsUnit: "items",
+    sellMessage: "Hi, I'd like to sell my used furniture",
+    notFoundTitle: "Didn't find it?",
+    notFoundBody: "Tell us what you need and we'll message you once a matching piece arrives.",
+    notFoundCta: "Tell us",
+    emptyResultsTitle: "Nothing matches right now",
     sortLabel: "Sort by",
     sortOptions: [
       { value: "newest" as const, label: "Newest" },
@@ -92,11 +88,6 @@ const content = {
     storeLabel: "Store",
     faqTitle: "Frequently Asked Questions",
   },
-} as const;
-
-const conditionLabels = {
-  ar: { excellent: "ممتازة", good: "جيدة جدًا", fair: "جيدة" },
-  en: { excellent: "Excellent", good: "Very Good", fair: "Good" },
 } as const;
 
 export async function generateStaticParams() {
@@ -135,12 +126,11 @@ export default async function CategoryPage({
 }: PageProps<"/[locale]/store/[category]">) {
   const { locale, category: slug } = await params;
 
-  let categories, allProducts, defaultNumber, storeWhatsapp;
+  let categories, allProducts, storeWhatsapp;
   try {
-    [categories, allProducts, defaultNumber, storeWhatsapp] = await Promise.all([
+    [categories, allProducts, storeWhatsapp] = await Promise.all([
       getCachedCategories(),
       getCachedProducts(),
-      getDefaultContactNumber(),
       getStoreWhatsAppNumber(),
     ]);
   } catch {
@@ -242,15 +232,14 @@ export default async function CategoryPage({
         <StorePageContent
           locale={loc}
           activeCategorySlug={categoryRow.slug}
+          headingLabel={name}
           categories={categories
             .filter((cat) => !cat.hidden)
             .sort((a, b) => a.sortOrder - b.sortOrder)
             .map((cat) => ({ slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn }))}
           allProducts={allProducts}
-          defaultPhoneE164={defaultNumber?.phoneE164 ?? BUSINESS.phoneE164}
           storeWhatsappPhoneE164={storeWhatsapp}
           content={c}
-          conditionLabels={conditionLabels[loc]}
         />
       </div>
       {faq.length > 0 && <FaqSection title={c.faqTitle} items={faq} />}

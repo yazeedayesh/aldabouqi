@@ -1,18 +1,19 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { useMemo, useSyncExternalStore } from "react";
+import { Bell } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ProductCard } from "@/components/store/product-card";
-import { StoreFilterRail } from "@/components/store/store-filter-rail";
-import { StoreSortSelect } from "@/components/store/store-sort-select";
+import { StoreFilterBar } from "@/components/store/store-filter-rail";
 import { StorePagination } from "@/components/store/store-pagination";
+import { buildWhatsAppLink } from "@/lib/constants";
+import { formatItemCount } from "@/lib/format-count";
 import {
   buildStoreQuery,
   buildStoreView,
   mergeStoreFilters,
   parseStoreFilters,
+  type CategoryNameLookup,
   type StoreFilters,
   type StoreSort,
 } from "@/lib/store-query";
@@ -46,11 +47,15 @@ function getLocationSearch() {
 // window.location.search below and re-renders with the actual filters —
 // the React-sanctioned way to sync with an external, un-ownable source
 // like the URL after hydration, instead of a useEffect+setState that lints
-// as "set state in effect" (see price-range-slider.tsx for the same
-// pattern done the old way, left as-is).
+// as "set state in effect".
 function getServerLocationSearch() {
   return "";
 }
+
+type GridItem =
+  | { kind: "product"; product: StoreListingProduct; big?: boolean }
+  | { kind: "sell-tile" }
+  | { kind: "ask-tile"; fullWidth: boolean };
 
 /**
  * Owns all filtering/sorting/pagination state client-side (lib/store-query.ts's
@@ -64,49 +69,44 @@ function getServerLocationSearch() {
 export function StorePageContent({
   locale,
   activeCategorySlug,
+  headingLabel,
   categories,
   allProducts,
-  defaultPhoneE164,
   storeWhatsappPhoneE164,
   content,
-  conditionLabels,
 }: {
   locale: "ar" | "en";
   activeCategorySlug?: string;
+  /** "كل القطع" on /store, or the category's own display name on /store/[category] — the grid heading is `{headingLabel}، {count}`. */
+  headingLabel: string;
   /** Non-hidden categories only — same scope the old server-side query used. */
   categories: CategoryRow[];
   /** The full published catalog (every category, every status) — see buildStoreView. */
   allProducts: StoreListingProduct[];
-  defaultPhoneE164: string;
-  /** The store's purchase/inquiry WhatsApp number (brief §1) — passed down to every card's "ask" button, separate from defaultPhoneE164 (used for the card's call icon). */
+  /** Every card's "ask on WhatsApp" button (brief §1.4) — the card has no call action anymore. */
   storeWhatsappPhoneE164: string;
   content: {
-    categoriesTitle: string;
     allCategories: string;
-    conditionTitle: string;
-    priceTitle: string;
-    from: string;
-    to: string;
-    availabilityTitle: string;
-    availableOnly: string;
+    allPrices: string;
+    under150: string;
+    price150To400: string;
+    over400: string;
+    excellentOnly: string;
     includeSold: string;
+    sortLabel: string;
+    sortOptions: readonly { value: StoreSort; label: string }[];
+    noPhotoYet: string;
+    priceOnRequest: string;
     sellTitle: string;
     sellBody: string;
     sellCta: string;
-    filterButton: string;
-    resultsPrefix: string;
-    resultsOf: string;
-    resultsUnit: string;
-    sortLabel: string;
-    sortOptions: readonly { value: StoreSort; label: string }[];
-    empty: string;
-    noPhotoYet: string;
-    priceOnRequest: string;
+    sellMessage: string;
+    notFoundTitle: string;
+    notFoundBody: string;
+    notFoundCta: string;
+    emptyResultsTitle: string;
   };
-  conditionLabels: Record<"excellent" | "good" | "fair", string>;
 }) {
-  const [filterOpen, setFilterOpen] = useState(false);
-
   const locationSearch = useSyncExternalStore(subscribeToLocationSearch, getLocationSearch, getServerLocationSearch);
   const filters = useMemo(
     () => parseStoreFilters(Object.fromEntries(new URLSearchParams(locationSearch).entries())),
@@ -119,124 +119,138 @@ export function StorePageContent({
     window.dispatchEvent(new Event(STORE_FILTERS_CHANGED_EVENT));
   }
 
-  const view = useMemo(
-    () => buildStoreView(allProducts, activeCategorySlug, filters),
-    [allProducts, activeCategorySlug, filters]
+  const categoryNames: CategoryNameLookup = useMemo(
+    () => new Map(categories.map((c) => [c.slug, { nameAr: c.nameAr, nameEn: c.nameEn }])),
+    [categories]
   );
 
-  const activeFilterCount =
-    filters.conditions.length + (filters.minPrice != null || filters.maxPrice != null ? 1 : 0) + (filters.includeSold ? 1 : 0);
-  const rangeStart = (filters.page - 1) * 12 + 1;
-  const rangeEnd = Math.min(filters.page * 12, view.totalCount);
+  const view = useMemo(
+    () => buildStoreView(allProducts, activeCategorySlug, filters, categoryNames),
+    [allProducts, activeCategorySlug, filters, categoryNames]
+  );
 
-  const categoriesWithCounts = categories.map((cat) => ({
-    slug: cat.slug,
-    name: locale === "en" ? cat.nameEn : cat.nameAr,
-    count: view.countByCategory.get(cat.slug) ?? 0,
-  }));
-  const categoryBySlug = new Map(categoriesWithCounts.map((c) => [c.slug, c.name]));
+  // The big first card + "sell to us" grid tile only appear on the
+  // unfiltered, unsearched first page of the full /store catalog (brief
+  // §2.2.d) — a category page, a later page, or any active filter/search
+  // drops both, leaving a plain grid.
+  const isStoreRootDefaultView =
+    !activeCategorySlug &&
+    filters.page === 1 &&
+    filters.conditions.length === 0 &&
+    filters.minPrice == null &&
+    filters.maxPrice == null &&
+    !filters.includeSold &&
+    !filters.q;
 
-  const conditions = (["excellent", "good", "fair"] as const).map((value) => ({
-    value,
-    label: conditionLabels[value],
-    count: view.countByCondition.get(value) ?? 0,
-  }));
-
-  const railProps = {
-    locale,
-    activeCategorySlug,
-    categories: categoriesWithCounts,
-    allCategoriesCount: view.baseTotalCount,
-    conditions,
-    filters,
-    priceBounds: view.priceBounds,
-    content,
-    onApply: applyFilters,
-  };
+  const gridItems = useMemo((): GridItem[] => {
+    const items: GridItem[] = [];
+    view.products.forEach((product, i) => {
+      items.push({ kind: "product", product, big: isStoreRootDefaultView && i === 0 });
+      if (isStoreRootDefaultView && i === 8) items.push({ kind: "sell-tile" });
+    });
+    items.push({ kind: "ask-tile", fullWidth: view.products.length === 0 });
+    return items;
+  }, [view.products, isStoreRootDefaultView]);
 
   return (
     <div className="px-4 sm:px-6 lg:px-12">
-      {/* Mobile: horizontal category chips + filter button */}
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto border-b border-border px-4 pb-3.5 sm:-mx-6 sm:px-6 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setFilterOpen(true)}
-          className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13.5px] font-bold text-ink-foreground"
-        >
-          <SlidersHorizontal className="size-4" strokeWidth={1.8} />
-          {content.filterButton}
-          {activeFilterCount > 0 && (
-            <span className="flex size-[18px] items-center justify-center rounded-full bg-primary text-[11px]">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+      {/* Mobile: horizontal category quick-nav (replaced by the full image strip in a later pass) */}
+      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto border-b border-border px-4 pb-3.5 sm:-mx-6 sm:px-6 lg:hidden">
         <Link
           href="/store"
           className={`flex h-10 shrink-0 items-center rounded-full px-3.5 text-[13.5px] font-bold ${!activeCategorySlug ? "bg-accent text-primary-dark" : "border border-border text-muted-foreground"}`}
         >
           {content.allCategories}
         </Link>
-        {categoriesWithCounts.map((cat) => (
+        {categories.map((cat) => (
           <Link
             key={cat.slug}
             href={`/store/${cat.slug}`}
             className={`flex h-10 shrink-0 items-center rounded-full px-3.5 text-[13.5px] ${activeCategorySlug === cat.slug ? "bg-accent font-bold text-primary-dark" : "border border-border text-muted-foreground"}`}
           >
-            {cat.name}
+            {locale === "en" ? cat.nameEn : cat.nameAr}
           </Link>
         ))}
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[268px_minmax(0,1fr)]">
-        <aside className="hidden lg:block">
-          <StoreFilterRail {...railProps} />
-        </aside>
-
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {content.resultsPrefix}{" "}
-              <strong className="font-bold text-foreground">{view.totalCount > 0 ? `${rangeStart}–${rangeEnd}` : 0}</strong>{" "}
-              {content.resultsOf} <strong className="font-bold text-foreground">{view.totalCount}</strong> {content.resultsUnit}
-            </p>
-            <StoreSortSelect filters={filters} label={content.sortLabel} options={content.sortOptions} onApply={applyFilters} />
-          </div>
-
-          {view.products.length === 0 ? (
-            <p className="py-16 text-center text-muted-foreground">{content.empty}</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-              {view.products.map((product, i) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  categoryName={categoryBySlug.get(product.category) ?? ""}
-                  locale={locale}
-                  delayMs={(i % 6) * 90}
-                  noPhotoLabel={content.noPhotoYet}
-                  priceOnRequestLabel={content.priceOnRequest}
-                  callPhoneE164={defaultPhoneE164}
-                  whatsappPhoneE164={storeWhatsappPhoneE164}
-                />
-              ))}
-            </div>
-          )}
-
-          <StorePagination filters={filters} totalPages={view.totalPages} onApply={applyFilters} />
-        </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5">
+        <h2 className="font-heading text-2xl font-black" aria-live="polite">
+          {headingLabel}، {formatItemCount(view.totalCount, locale)}
+        </h2>
+        <StoreFilterBar filters={filters} hasSoldInScope={view.hasSoldInScope} content={content} onApply={applyFilters} />
       </div>
 
-      <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-3xl">
-          <SheetHeader>
-            <SheetTitle>{content.filterButton}</SheetTitle>
-          </SheetHeader>
-          <div className="px-4 pb-6">
-            <StoreFilterRail {...railProps} onNavigate={() => setFilterOpen(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
+      <div className="grid grid-cols-2 gap-3 [grid-auto-flow:dense] sm:gap-5 lg:grid-cols-4">
+        {gridItems.map((item) => {
+          if (item.kind === "product") {
+            return (
+              <ProductCard
+                key={item.product.id}
+                product={item.product}
+                locale={locale}
+                noPhotoLabel={content.noPhotoYet}
+                priceOnRequestLabel={content.priceOnRequest}
+                whatsappPhoneE164={storeWhatsappPhoneE164}
+                big={item.big}
+              />
+            );
+          }
+          if (item.kind === "sell-tile") {
+            return <SellTile key="sell-tile" content={content} />;
+          }
+          return <AskTile key="ask-tile" fullWidth={item.fullWidth} content={content} />;
+        })}
+      </div>
+
+      <StorePagination filters={filters} totalPages={view.totalPages} onApply={applyFilters} />
+    </div>
+  );
+}
+
+/** "عندك عفش بدك تبيعه؟" — 2-column grid tile, main contact number (brief §1.4: this is a "sell", not "buy", link). */
+function SellTile({ content }: { content: { sellTitle: string; sellBody: string; sellCta: string; sellMessage: string } }) {
+  return (
+    <div className="col-span-2 flex flex-col items-start justify-center gap-3 rounded-[16px] bg-ink p-6 text-ink-foreground lg:rounded-2xl">
+      <h3 className="font-heading text-xl font-extrabold lg:text-2xl">{content.sellTitle}</h3>
+      <p className="text-[14.5px] text-ink-foreground/78">{content.sellBody}</p>
+      <a
+        href={buildWhatsAppLink(content.sellMessage)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex h-11 items-center justify-center rounded-full bg-whatsapp px-5 text-sm font-bold text-whatsapp-foreground"
+      >
+        {content.sellCta}
+      </a>
+    </div>
+  );
+}
+
+/** Always the grid's last cell: "ما لقيت طلبك؟" teaser linking to the full #ask section — becomes the full-width empty-results tile when there are no matches at all (brief §2.2.d/g). */
+function AskTile({
+  fullWidth,
+  content,
+}: {
+  fullWidth: boolean;
+  content: { notFoundTitle: string; notFoundBody: string; notFoundCta: string; emptyResultsTitle: string };
+}) {
+  return (
+    <div
+      className={
+        (fullWidth ? "col-span-2 lg:col-span-4 " : "") +
+        "flex min-h-[220px] flex-col items-start justify-end gap-2.5 rounded-[16px] bg-mint p-5 lg:rounded-2xl"
+      }
+    >
+      <Bell className="mb-auto size-[22px] text-primary-dark" strokeWidth={1.7} />
+      <h3 className="font-heading text-lg font-extrabold text-primary-dark">
+        {fullWidth ? content.emptyResultsTitle : content.notFoundTitle}
+      </h3>
+      <p className="text-sm text-primary-dark/80">{content.notFoundBody}</p>
+      <a
+        href="#ask"
+        className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-bold text-ink-foreground"
+      >
+        {content.notFoundCta}
+      </a>
     </div>
   );
 }

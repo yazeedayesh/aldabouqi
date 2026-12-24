@@ -350,11 +350,9 @@ export default async function ProductDetailPage({
               <ProductCard
                 key={p.id}
                 product={p}
-                categoryName={categoryLabel}
                 locale={loc}
                 noPhotoLabel={content.noPhotoYet}
                 priceOnRequestLabel={content.priceOnRequest}
-                callPhoneE164={defaultNumber?.phoneE164 ?? BUSINESS.phoneE164}
                 whatsappPhoneE164={storeWhatsapp}
               />
             ))}
