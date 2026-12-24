@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/sheet";
 import { areas } from "@/lib/areas";
 import { BUSINESS, buildWhatsAppLink } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
+import { WhatsAppCtaLink } from "@/components/layout/whatsapp-cta-link";
 
 /**
  * Full-screen dark mobile menu (v2 identity brief, 2026-09-07) — replaces
@@ -26,12 +28,14 @@ import { BUSINESS, buildWhatsAppLink } from "@/lib/constants";
  * count) that don't match the desktop header's generic `links` prop, so it
  * isn't reused here.
  */
-export function MobileNav({ storeCount }: { storeCount: number }) {
+export function MobileNav({ storeCount, storeWhatsappPhoneE164 }: { storeCount: number; storeWhatsappPhoneE164: string }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("nav");
   const cta = useTranslations("cta");
   const locale = useLocale();
   const pathname = usePathname();
+  const mainWhatsappHref = buildWhatsAppLink(cta("whatsappDefaultMessage"));
+  const storeWhatsappHref = buildWhatsAppLinkFor(storeWhatsappPhoneE164, cta("whatsappStoreMessage"));
 
   const rows = [
     { href: "/" as const, label: t("home") },
@@ -143,16 +147,15 @@ export function MobileNav({ storeCount }: { storeCount: number }) {
         </div>
 
         <div className="flex shrink-0 flex-col gap-2 px-5 pt-3 pb-4">
-          <a
-            href={buildWhatsAppLink(cta("whatsappDefaultMessage"))}
-            target="_blank"
-            rel="noopener noreferrer"
+          <WhatsAppCtaLink
+            mainHref={mainWhatsappHref}
+            storeHref={storeWhatsappHref}
             onClick={() => setOpen(false)}
             className="flex h-13 items-center justify-center gap-2.5 rounded-full bg-whatsapp text-[15px] font-extrabold text-whatsapp-foreground"
           >
             <MessageCircle className="size-[19px]" strokeWidth={2} />
             {cta("whatsapp")}
-          </a>
+          </WhatsAppCtaLink>
           <a
             href={`tel:${BUSINESS.phoneE164}`}
             dir="ltr"

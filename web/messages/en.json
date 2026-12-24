@@ -12,12 +12,14 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "backToTop": "Back to top",
+    "interestList": "My list",
     "logoAlt": "Aldabouqi Company Logo"
   },
   "cta": {
     "whatsapp": "WhatsApp",
     "call": "Call Now",
-    "whatsappDefaultMessage": "Hi, I'd like to ask about selling used furniture"
+    "whatsappDefaultMessage": "Hi, I have a question",
+    "whatsappStoreMessage": "Hi, I'd like to ask about a piece from the store"
   },
   "footer": {
     "tagline": "A company specializing in buying and selling used furniture in Amman with over {years} years of experience, offering a free and fast valuation for all types of home and office furniture.",

@@ -1,4 +1,4 @@
-import { BUSINESS, SITE_URL } from "@/lib/constants";
+import { BUSINESS, SITE_URL, STORE_WHATSAPP } from "@/lib/constants";
 
 // llms.txt (llmstxt.org convention) — a Markdown summary for AI
 // agents/LLMs, separate from robots.txt. There was no file at this exact
@@ -17,6 +17,7 @@ export function GET() {
 - Free on-site inspection, instant cash payment, and free moving.
 - Website: ${SITE_URL} (Arabic default, English at /en)
 - Phone / WhatsApp: ${BUSINESS.phoneDisplay}
+- WhatsApp for buying from the store: ${STORE_WHATSAPP.display}
 - Email: ${BUSINESS.email}
 
 ## Key pages

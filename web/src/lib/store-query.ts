@@ -1,4 +1,5 @@
 import { productConditions } from "@/lib/validation";
+import { normalizeSearchQuery, matchesSearchWords } from "@/lib/search-normalize";
 import type { StoreListingProduct } from "@/lib/store-data";
 
 export type StoreSort = "newest" | "cheapest" | "priciest";
@@ -22,7 +23,7 @@ export const DEFAULT_STORE_FILTERS: StoreFilters = {
   page: 1,
 };
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 14;
 export { PAGE_SIZE };
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -89,6 +90,10 @@ export type StoreView = {
   countByCategory: Map<string, number>;
   countByCondition: Map<string, number>;
   priceBounds: { min: number; max: number };
+  /** Whether any sold item exists in the current category scope, ignoring
+   * includeSold — drives the "مع المباع" filter chip's visibility (brief
+   * §2.2.ج: it only shows up when there's something to include). */
+  hasSoldInScope: boolean;
 };
 
 /**
@@ -106,14 +111,19 @@ export type StoreView = {
  *   offered, not the narrowed result set).
  * - totalCount / products respect every filter.
  */
+/** Display names for a product's category, for the free-text search (brief §2.5) to match on. */
+export type CategoryNameLookup = Map<string, { nameAr: string; nameEn: string }>;
+
 export function buildStoreView(
   allProducts: StoreListingProduct[],
   categorySlug: string | undefined,
-  filters: StoreFilters
+  filters: StoreFilters,
+  categoryNames: CategoryNameLookup = new Map()
 ): StoreView {
   const statuses: StoreListingProduct["status"][] = filters.includeSold ? ["available", "sold"] : ["available"];
   const inStatus = allProducts.filter((p) => statuses.includes(p.status));
   const categoryScoped = categorySlug ? inStatus.filter((p) => p.category === categorySlug) : inStatus;
+  const categoryScopedAnyStatus = categorySlug ? allProducts.filter((p) => p.category === categorySlug) : allProducts;
 
   let filtered = categoryScoped;
   if (filters.conditions.length > 0) {
@@ -128,8 +138,18 @@ export function buildStoreView(
     filtered = filtered.filter((p) => p.price != null && p.price <= max);
   }
   if (filters.q) {
-    const q = filters.q.toLowerCase();
-    filtered = filtered.filter((p) => p.titleAr.toLowerCase().includes(q) || p.titleEn.toLowerCase().includes(q));
+    const words = normalizeSearchQuery(filters.q);
+    filtered = filtered.filter((p) => {
+      const categoryName = categoryNames.get(p.category);
+      const haystack = [
+        p.titleAr,
+        p.titleEn,
+        categoryName?.nameAr ?? "",
+        categoryName?.nameEn ?? "",
+        ...p.specs.flatMap((s) => [s.labelAr, s.labelEn, s.valueAr, s.valueEn]),
+      ].join(" ");
+      return matchesSearchWords(haystack, words);
+    });
   }
 
   const sorted =
@@ -166,5 +186,6 @@ export function buildStoreView(
     countByCategory,
     countByCondition,
     priceBounds: { min, max: max || 1000 },
+    hasSoldInScope: categoryScopedAnyStatus.some((p) => p.status === "sold"),
   };
 }

@@ -36,17 +36,20 @@ export const getCachedCategories = unstable_cache(
  * Column list is deliberately narrow: this whole array ships to the
  * browser as the listing grid's props (see StorePageContent), so every
  * column here is weighed against every visitor's payload. Only
- * descriptionAr/En, specs, area, visibility (always "published" after the
+ * descriptionAr/En, area, visibility (always "published" after the
  * where-clause), and the two contact-number ids are dropped — nothing
  * ProductCard, buildStoreView, or any other caller of this function
  * (header's count, the homepage's per-category counts, sitemap.ts) reads
  * from this list actually needs them; they're only used on the product
  * detail page itself, which fetches its own full row via
- * getCachedProductBySlug below.
+ * getCachedProductBySlug below. `specs` is included but trimmed to its
+ * first 2 entries — the card only shows the first two (brief §2.2.e) and
+ * search only needs to match against those — so the full array isn't
+ * worth shipping to every visitor.
  */
 export const getCachedProducts = unstable_cache(
   async () => {
-    return getDb()
+    const rows = await getDb()
       .select({
         id: products.id,
         slug: products.slug,
@@ -58,12 +61,14 @@ export const getCachedProducts = unstable_cache(
         negotiable: products.negotiable,
         status: products.status,
         images: products.images,
+        specs: products.specs,
         createdAt: products.createdAt,
         updatedAt: products.updatedAt,
       })
       .from(products)
       .where(eq(products.visibility, "published"))
       .orderBy(desc(products.createdAt));
+    return rows.map((row) => ({ ...row, specs: row.specs.slice(0, 2) }));
   },
   ["store-products"],
   { revalidate: STORE_REVALIDATE_SECONDS, tags: ["products", "store"] }

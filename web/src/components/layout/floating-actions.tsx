@@ -5,6 +5,8 @@ import { ArrowUp, MessageCircle, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { BUSINESS, buildWhatsAppLink } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
+import { WhatsAppCtaLink } from "@/components/layout/whatsapp-cta-link";
 import { cn } from "@/lib/utils";
 
 const content = {
@@ -32,12 +34,14 @@ function isProductDetailPath(pathname: string) {
  * own fixed WhatsApp/call bar at the bottom of the screen — two overlapping
  * fixed bars there would collide (site owner follow-up, 2026-09-07).
  */
-export function FloatingActions({ locale }: { locale: "ar" | "en" }) {
+export function FloatingActions({ locale, storeWhatsappPhoneE164 }: { locale: "ar" | "en"; storeWhatsappPhoneE164: string }) {
   const c = content[locale];
   const t = useTranslations("nav");
   const pathname = usePathname();
   const onProductPage = isProductDetailPath(pathname);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const mainWhatsappHref = buildWhatsAppLink(c.message);
+  const storeWhatsappHref = buildWhatsAppLinkFor(storeWhatsappPhoneE164, c.message);
 
   useEffect(() => {
     function onScroll() {
@@ -77,15 +81,14 @@ export function FloatingActions({ locale }: { locale: "ar" | "en" }) {
       >
         <Phone className="size-6" strokeWidth={1.7} />
       </a>
-      <a
-        href={buildWhatsAppLink(c.message)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={c.whatsapp}
+      <WhatsAppCtaLink
+        mainHref={mainWhatsappHref}
+        storeHref={storeWhatsappHref}
+        ariaLabel={c.whatsapp}
         className="animate-whatsapp-pulse flex size-15 items-center justify-center rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg transition-transform hover:-translate-y-0.5"
       >
         <MessageCircle className="size-7" strokeWidth={1.7} />
-      </a>
+      </WhatsAppCtaLink>
     </div>
   );
 }

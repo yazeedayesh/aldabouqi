@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { Phone, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
+import { ChevronLeft, Phone, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getCachedCategories, getCachedProductBySlug, getCachedProducts } from "@/lib/store-data";
-import { getCachedContactNumbers, getDefaultContactNumber } from "@/lib/business";
-import { PageHero } from "@/components/layout/page-hero";
+import { getCachedContactNumbers, getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
 import { Button } from "@/components/ui/button";
 import { ProductGallery } from "@/components/store/product-gallery";
 import { ProductWhatsAppCta } from "@/components/store/product-whatsapp-cta";
@@ -12,47 +11,31 @@ import { InterestToggleButton } from "@/components/store/interest-toggle-button"
 import { ProductCard } from "@/components/store/product-card";
 import { ProductJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo";
-import { BUSINESS, STORE_PHONE_E164 } from "@/lib/constants";
+import { BUSINESS } from "@/lib/constants";
+import { conditionBarCount, conditionLabels, conditionExplainer } from "@/lib/condition-content";
+import type { StoreListingProduct } from "@/lib/store-data";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 3600;
 
-// Labels match the redesigned store's condition taxonomy (site owner
-// follow-up, 2026-09-07) — DB values (excellent/good/fair) are unchanged,
-// only the Arabic display labels for "good" and "fair" moved.
-const conditionLabels = {
-  ar: { excellent: "ممتازة", good: "جيدة جدًا", fair: "جيدة" },
-  en: { excellent: "Excellent", good: "Very Good", fair: "Good" },
-} as const;
+// A product's complementary category for the "بتلبق معها" rail (brief
+// §2.4): its first 2 items come from here (when it has any), the rest
+// backfill from the product's own category. Categories with no natural
+// complement (dining-tables, appliances, bedrooms-no-wardrobe, other,
+// electronics) are absent here and so fill entirely from their own
+// category — "offices" maps to itself, which has the same effect.
+const relatedComplementCategory: Partial<Record<string, string>> = {
+  salons: "other",
+  bedrooms: "other",
+  offices: "offices",
+};
 
-// The "شو يعني" explainer box's main paragraph switches with the current
-// product's condition; the other two conditions get their one-line
-// versions listed underneath. Every sentence here is the reference
-// mockup's own text (verbatim for "excellent"; the other two conditions
-// only had one-line versions in the mockup, reused as-is rather than
-// invented longer paragraphs — flagged to the site owner).
-const conditionExplainer = {
-  ar: {
-    excellent: "القطعة قريبة جدًا من الجديدة — بدون خدوش واضحة ولا بقع، الهيكل ثابت ١٠٠٪، والاستخدام كان خفيف أو لفترة قصيرة.",
-    good: "استخدام طبيعي بعناية، خدش بسيط غير ملفت.",
-    fair: "آثار استخدام واضحة، سليمة هيكليًا وبسعر أقل.",
-  },
-  en: {
-    excellent: "This piece is very close to new — no visible scratches or stains, the frame is 100% solid, and it saw light use for a short period.",
-    good: "Used carefully in everyday life, with a minor scratch that isn't noticeable.",
-    fair: "Clear signs of use, but structurally sound and priced lower.",
-  },
-} as const;
-
-const statusDot = {
-  available: "#25d366",
-  reserved: "var(--muted-foreground)",
-  sold: "",
-  // "draft" is still a valid Postgres value on this column for backward
-  // compatibility (see schema.ts) even though the app never writes it here
-  // anymore — this entry only exists to satisfy the type, never renders.
-  draft: "",
-} as const;
+/** Hides a spec whose value is still the design's bracketed placeholder
+ * text (brief §2.4: "النص بين الأقواس ... ممنوع يطلع للزبون") — e.g.
+ * "[الطول × العمق × الارتفاع]" before a real measurement is filled in. */
+function isPlaceholderSpecValue(value: string) {
+  return value.includes("[") || value.includes("]");
+}
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/store/[category]/[slug]">) {
   const { locale, category, slug } = await params;
@@ -61,12 +44,21 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/store/[c
 
   const title = locale === "en" ? product.titleEn : product.titleAr;
   const description = locale === "en" ? product.descriptionEn : product.descriptionAr;
+  // The shortened titles from the brief's data cleanup (§3.1) dropped the
+  // word "مستعمل" ("used") that used to carry the "used furniture" keyword
+  // in the <title> — re-added here explicitly instead, split by whether
+  // this is an appliance or a furniture piece.
+  const usedKindAr = product.category === "appliances" ? "أجهزة مستعملة" : "أثاث مستعمل للبيع في عمّان";
   // Price appended only when known — "price on request" is never spelled out
   // in the <title> itself (brief §10.2).
   const pageTitle =
-    product.price != null
-      ? `${title} - ${product.price} ${locale === "en" ? "JOD" : "د.أ"} | ${BUSINESS.nameAr}`
-      : `${title} | ${BUSINESS.nameAr}`;
+    locale === "en"
+      ? product.price != null
+        ? `${title}, Used, for Sale in Amman - ${product.price} JOD | Aldabouqi`
+        : `${title}, Used, for Sale in Amman | Aldabouqi`
+      : product.price != null
+        ? `${title}، ${usedKindAr} - ${product.price} د.أ | الدابوقي`
+        : `${title}، ${usedKindAr} | الدابوقي`;
 
   return buildMetadata({
     title: pageTitle,
@@ -94,18 +86,38 @@ export default async function ProductDetailPage({
   // 2026-09-08: "بتضل موجودة وما بتنكسر روابطها").
   if (!product || product.visibility === "draft" || product.category !== category) notFound();
 
-  const [categories, relatedPool, contactNumberRows, defaultNumber] = await Promise.all([
+  const [categories, relatedPool, contactNumberRows, defaultNumber, storeWhatsapp] = await Promise.all([
     getCachedCategories(),
     getCachedProducts(),
-    getCachedContactNumbers(),
+    // Per-product contact overrides are a nice-to-have, not load-bearing —
+    // the resolution chain below already falls back to site-wide defaults,
+    // so a DB hiccup here must never take the whole product page down with
+    // it (brief §4).
+    getCachedContactNumbers().catch(() => []),
     getDefaultContactNumber(),
+    getStoreWhatsAppNumber(),
   ]);
 
   const categoryRow = categories.find((c) => c.slug === category);
-  const relatedProducts = relatedPool
+
+  // "بتلبق معها" (brief §2.4): first 2 from the complementary category (if
+  // any), the rest backfilled from this product's own category — newest
+  // first in both pools, deduped, capped at 4 total.
+  const byNewest = (a: StoreListingProduct, b: StoreListingProduct) =>
+    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  const complementSlug = relatedComplementCategory[category];
+  const complementPool =
+    complementSlug && complementSlug !== category
+      ? relatedPool.filter((p) => p.category === complementSlug && p.status === "available").sort(byNewest).slice(0, 2)
+      : [];
+  const samePool = relatedPool
     .filter((p) => p.category === category && p.status === "available" && p.id !== product.id)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 4);
+    .sort(byNewest);
+  const relatedProducts = [
+    ...complementPool,
+    ...samePool.filter((p) => !complementPool.some((c) => c.id === p.id)),
+  ].slice(0, 4);
+
   const whatsappNumber = product.whatsappContactNumberId
     ? contactNumberRows.find((n) => n.id === product.whatsappContactNumberId)
     : undefined;
@@ -113,12 +125,13 @@ export default async function ProductDetailPage({
     ? contactNumberRows.find((n) => n.id === product.callContactNumberId)
     : undefined;
 
-  // Resolution order matches the admin form's own stated fallback chain:
-  // WhatsApp -> its own override, else the site default. Call -> its own
-  // override, else "same number as WhatsApp" (per the product form's
-  // placeholder text), else the site default.
-  const resolvedWhatsapp = whatsappNumber?.phoneE164 ?? defaultNumber?.phoneE164 ?? BUSINESS.phoneE164;
-  const resolvedCall = callNumber?.phoneE164 ?? whatsappNumber?.phoneE164 ?? defaultNumber?.phoneE164 ?? STORE_PHONE_E164;
+  // Resolution order (brief §1.3): WhatsApp -> its own override, else the
+  // store's purchase number. Call -> its own override, else the site
+  // default, else BUSINESS.phoneE164 — never falls back to the WhatsApp
+  // number, so a product's call button can't silently end up dialing the
+  // store's WhatsApp-only line.
+  const resolvedWhatsapp = whatsappNumber?.phoneE164 ?? storeWhatsapp;
+  const resolvedCall = callNumber?.phoneE164 ?? defaultNumber?.phoneE164 ?? BUSINESS.phoneE164;
 
   const title = loc === "en" ? product.titleEn : product.titleAr;
   const description = loc === "en" ? product.descriptionEn : product.descriptionAr;
@@ -132,45 +145,45 @@ export default async function ProductDetailPage({
       storeLabel: "المتجر",
       priceOnRequest: "السعر عند التواصل",
       negotiable: "السعر قابل للتفاوض",
-      availableNow: "متوفّرة الآن",
       reserved: "محجوزة",
       sold: "تم البيع",
-      whatsappCta: "استفسر عبر واتساب",
+      whatsappCta: "اسأل عنها واتساب",
       call: "اتصل الآن",
       cod: "اطلبها بالدفع عند الاستلام",
-      trust1: "معاينة مجانية قبل الشراء",
-      trust2: "توصيل لجميع مناطق عمّان",
-      trust3: "نرد على واتساب ٢٤/٧",
-      specsTitle: "المواصفات",
-      explainerTitle: `شو يعني «${conditionLabels.ar[product.condition]}»؟`,
+      trustPreviewTitle: "عاينها ببلاش",
+      trustPreviewBody: "بتشوف القطعة وبتتأكد منها قبل ما تدفع.",
+      trustCodTitle: "ادفع عند الاستلام",
+      trustCodBody: "بتدفع لما توصلك القطعة، مش قبل.",
+      trustDeliveryTitle: "منوصلها لباب بيتك",
+      trustDeliveryBody: "توصيل لجميع مناطق عمّان، وللمحافظات حسب المنطقة.",
       zoomHint: "اضغط للتكبير",
       noPhotoYet: "الصورة قيد الإضافة",
-      relatedTitle: "قطع مشابهة",
+      relatedTitle: "بتلبق معها",
       relatedCta: `كل ${categoryLabel}`,
     },
     en: {
       storeLabel: "Store",
       priceOnRequest: "Price on request",
       negotiable: "Price is negotiable",
-      availableNow: "Available now",
       reserved: "Reserved",
       sold: "Sold",
       whatsappCta: "Ask on WhatsApp",
       call: "Call now",
       cod: "Order (Cash on Delivery)",
-      trust1: "Free preview before you buy",
-      trust2: "Delivery across Amman",
-      trust3: "We reply on WhatsApp 24/7",
-      specsTitle: "Specifications",
-      explainerTitle: `What does "${conditionLabels.en[product.condition]}" mean?`,
+      trustPreviewTitle: "Preview for free",
+      trustPreviewBody: "See the piece and make sure before you pay.",
+      trustCodTitle: "Pay on delivery",
+      trustCodBody: "You pay when the piece arrives, not before.",
+      trustDeliveryTitle: "We'll deliver it to your door",
+      trustDeliveryBody: "Delivery across every area of Amman, and to other governorates depending on the area.",
       zoomHint: "Click to zoom",
       noPhotoYet: "Photo coming soon",
-      relatedTitle: "Similar items",
+      relatedTitle: "Goes well with it",
       relatedCta: `All ${categoryLabel}`,
     },
   }[loc];
 
-  const otherConditions = (["excellent", "good", "fair"] as const).filter((c) => c !== product.condition);
+  const visibleSpecs = product.specs.filter((s) => !isPlaceholderSpecValue(s.valueAr) && !isPlaceholderSpecValue(s.valueEn));
 
   return (
     <>
@@ -189,16 +202,30 @@ export default async function ProductDetailPage({
           { name: title, path: productPath },
         ]}
       />
-      <PageHero
-        title={title}
-        crumbs={[
-          { href: "/store", label: content.storeLabel },
-          { href: `/store/${category}`, label: categoryLabel },
-          { href: productPath, label: title },
-        ]}
-      />
+      {/* Breadcrumb + the card's own single H1 — replaces PageHero (brief
+          §2.4: the page used to render two H1s, PageHero's and the
+          card's). */}
+      <nav aria-label="breadcrumb" className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-12">
+        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <li>
+            <Link href="/store" className="hover:text-primary">
+              {content.storeLabel}
+            </Link>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <ChevronLeft className="size-3.5 rtl:rotate-0 ltr:rotate-180" />
+            <Link href={`/store/${category}`} className="hover:text-primary">
+              {categoryLabel}
+            </Link>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <ChevronLeft className="size-3.5 rtl:rotate-0 ltr:rotate-180" />
+            <span>{title}</span>
+          </li>
+        </ol>
+      </nav>
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-6 pb-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_452px] lg:px-12">
+      <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-4 pb-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_452px] lg:px-12">
         <ProductGallery
           images={product.images}
           title={title}
@@ -210,25 +237,12 @@ export default async function ProductDetailPage({
 
         <div className="flex flex-col gap-3.5">
           <div className="rounded-[22px] border border-border bg-card p-6 lg:p-[26px]">
-            <p className="mb-2 text-[13px] font-semibold text-primary">{categoryLabel}</p>
             <h1 className="font-heading mb-3.5 text-2xl leading-snug font-black lg:text-[28px]">{title}</h1>
 
-            <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="flex h-[30px] items-center rounded-full bg-accent px-3 text-[12.5px] font-bold text-primary-dark">
-                {conditionLabels[loc][product.condition]}
-              </span>
-              <span className="flex h-[30px] items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] font-semibold text-muted-foreground">
-                {!isSold && (
-                  <span className="size-[7px] rounded-full" style={{ background: statusDot[product.status] || "var(--muted-foreground)" }} />
-                )}
-                {isSold ? content.sold : product.status === "reserved" ? content.reserved : content.availableNow}
-              </span>
-            </div>
-
-            <div className="mb-5 flex items-baseline gap-2 border-b border-border pb-5">
+            <div className="mb-5 flex flex-wrap items-baseline gap-2 border-b border-border pb-5">
               {product.price ? (
                 <>
-                  <span className="font-heading text-4xl font-black text-primary lg:text-[40px]">{product.price}</span>
+                  <span className="font-heading text-4xl font-black text-ink lg:text-[40px]">{product.price}</span>
                   <span className="text-base font-semibold text-muted-foreground">{loc === "en" ? "JOD" : "د.أ"}</span>
                   {product.negotiable && (
                     <span className="ms-auto text-[12.5px] text-muted-foreground">{content.negotiable}</span>
@@ -237,9 +251,30 @@ export default async function ProductDetailPage({
               ) : (
                 <span className="font-heading text-2xl font-black text-primary-dark">{content.priceOnRequest}</span>
               )}
+              {!isSold && product.status === "reserved" && (
+                <span className="ms-auto text-[12.5px] font-semibold text-muted-foreground">{content.reserved}</span>
+              )}
+              {isSold && <span className="ms-auto text-[12.5px] font-semibold text-muted-foreground">{content.sold}</span>}
             </div>
 
-            <p className="mb-5 leading-[1.85] text-[14.5px] text-muted-foreground">{description}</p>
+            {/* صندوق شرح الحالة (brief §2.4) — single condition, matching the reference's inline card box. */}
+            <div className="mb-5 flex items-start gap-3.5 rounded-2xl bg-accent p-3.5">
+              <span className="inline-flex shrink-0 items-center gap-[3px] pt-[3px]" aria-hidden>
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className={
+                      "h-[6px] w-[15px] rounded-full " +
+                      (i < conditionBarCount[product.condition] ? "bg-primary-dark" : "bg-border")
+                    }
+                  />
+                ))}
+              </span>
+              <p className="text-[14px]">
+                <strong className="font-bold">{conditionLabels[loc][product.condition]}: </strong>
+                {conditionExplainer[loc][product.condition]}
+              </p>
+            </div>
 
             {/* Inline CTA row is desktop-only — mobile gets a fixed bottom
                 action bar instead (site owner rule, 2026-09-07), matching
@@ -275,59 +310,41 @@ export default async function ProductDetailPage({
                 />
               </div>
               {isAvailable && product.price != null && (
-                <Button
-                  size="lg"
-                  className="h-11 w-full rounded-full bg-accent text-sm font-semibold text-muted-foreground hover:bg-accent/80"
-                  nativeButton={false}
-                  render={<Link href={`/store/checkout?product=${product.slug}`} />}
+                <Link
+                  href={`/store/checkout?product=${product.slug}`}
+                  className="text-center text-sm font-semibold text-foreground hover:text-primary"
                 >
-                  <ShoppingCart className="size-4" strokeWidth={1.7} />
                   {content.cod}
-                </Button>
+                </Link>
               )}
             </div>
-          </div>
 
-          <div className="flex flex-col gap-[15px] rounded-[22px] border border-border bg-card px-6 py-5">
-            <TrustRow icon={<ShieldCheck className="size-[21px]" strokeWidth={1.6} />} label={content.trust1} />
-            <TrustRow icon={<Truck className="size-[21px]" strokeWidth={1.6} />} label={content.trust2} />
-            <TrustRow icon={<Phone className="size-[21px]" strokeWidth={1.6} />} label={content.trust3} />
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-10 pb-0 sm:px-6 lg:grid-cols-[minmax(0,1fr)_452px] lg:px-12">
-          {product.specs.length > 0 && (
-            <div className="rounded-[22px] border border-border bg-card p-7 lg:p-[30px]">
-              <p className="font-heading mb-5 text-[19px] font-extrabold">{content.specsTitle}</p>
-              <div className="flex flex-col">
-                {product.specs.map((spec, i) => (
-                  <div
-                    key={i}
-                    className="flex justify-between border-b border-border py-3.5 text-[14.5px] last:border-0"
-                  >
+            {visibleSpecs.length > 0 && (
+              <div className="mt-6 flex flex-col border-t border-border pt-1">
+                {visibleSpecs.map((spec, i) => (
+                  <div key={i} className="flex justify-between border-t border-border py-3 text-[14.5px] first:border-t-0">
                     <span className="text-muted-foreground">{loc === "en" ? spec.labelEn : spec.labelAr}</span>
                     <span className="font-semibold">{loc === "en" ? spec.valueEn : spec.valueAr}</span>
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
 
-          <div className={product.specs.length > 0 ? "rounded-[22px] bg-accent p-[26px] lg:p-7" : "rounded-[22px] bg-accent p-[26px] lg:col-start-2 lg:p-7"}>
-            <p className="font-heading mb-2 text-[17px] font-extrabold">{content.explainerTitle}</p>
-            <p className="mb-[18px] text-sm leading-[1.8] text-muted-foreground">
-              {conditionExplainer[loc][product.condition]}
-            </p>
-            <div className="flex flex-col gap-2.5 text-[13.5px] text-muted-foreground">
-              {otherConditions.map((c) => (
-                <div key={c} className="flex gap-2.5">
-                  <span className="min-w-[74px] font-bold text-primary-dark">{conditionLabels[loc][c]}</span>
-                  <span>{conditionExplainer[loc][c]}</span>
-                </div>
-              ))}
-            </div>
+            {/* Not in the reference design, but kept for SEO (brief §2.4). */}
+            <p className="mt-5 border-t border-border pt-5 text-[13.5px] leading-relaxed text-muted-foreground">{description}</p>
           </div>
+        </div>
+      </section>
+
+      {/* mint strip (brief §2.4) — COD only listed when it's actually offered for this product. */}
+      <section className="mt-10 bg-mint py-12">
+        <div className="mx-auto grid max-w-6xl gap-7 px-4 sm:grid-cols-3 sm:px-6 lg:px-12">
+          <TrustRow icon={<ShieldCheck className="size-6" strokeWidth={1.8} />} title={content.trustPreviewTitle} body={content.trustPreviewBody} />
+          {isAvailable && product.price != null && (
+            <TrustRow icon={<ShoppingCart className="size-6" strokeWidth={1.8} />} title={content.trustCodTitle} body={content.trustCodBody} />
+          )}
+          <TrustRow icon={<Truck className="size-6" strokeWidth={1.8} />} title={content.trustDeliveryTitle} body={content.trustDeliveryBody} />
+        </div>
       </section>
 
       {relatedProducts.length > 0 && (
@@ -348,11 +365,10 @@ export default async function ProductDetailPage({
               <ProductCard
                 key={p.id}
                 product={p}
-                categoryName={categoryLabel}
                 locale={loc}
                 noPhotoLabel={content.noPhotoYet}
                 priceOnRequestLabel={content.priceOnRequest}
-                callPhoneE164={defaultNumber?.phoneE164 ?? STORE_PHONE_E164}
+                whatsappPhoneE164={storeWhatsapp}
               />
             ))}
           </div>
@@ -385,11 +401,14 @@ export default async function ProductDetailPage({
   );
 }
 
-function TrustRow({ icon, label }: { icon: React.ReactNode; label: string }) {
+function TrustRow({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-primary">{icon}</span>
-      <span className="text-sm">{label}</span>
+    <div className="flex items-start gap-4">
+      <span className="shrink-0 pt-0.5 text-primary-dark">{icon}</span>
+      <div>
+        <h2 className="font-heading text-[19px] font-extrabold">{title}</h2>
+        <p className="text-[15px] text-primary-dark">{body}</p>
+      </div>
     </div>
   );
 }

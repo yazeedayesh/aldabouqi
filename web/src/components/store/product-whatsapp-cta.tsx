@@ -2,8 +2,8 @@
 
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { buildStoreWhatsAppLink } from "@/lib/constants";
-import { buildWhatsAppLinkFor } from "@/lib/business";
+import { STORE_WHATSAPP } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,13 +49,13 @@ export function ProductWhatsAppCta({
       size={compact ? "sm" : "lg"}
       className={cn(
         "rounded-full bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp-dark",
-        compact ? "h-[38px] flex-1 gap-1.5 text-[13px] font-bold" : "h-13 px-6 text-base",
+        compact ? "h-11 shrink-0 gap-1.5 px-4 text-[13px] font-bold" : "h-13 px-6 text-base",
         className
       )}
       nativeButton={false}
       render={
         <a
-          href={whatsappPhoneE164 ? buildWhatsAppLinkFor(whatsappPhoneE164, message) : buildStoreWhatsAppLink(message)}
+          href={buildWhatsAppLinkFor(whatsappPhoneE164 ?? STORE_WHATSAPP.e164, message)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={logInquiry}

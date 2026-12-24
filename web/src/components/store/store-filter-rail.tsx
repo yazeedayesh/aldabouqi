@@ -1,182 +1,99 @@
 "use client";
 
-import { Check, MessageCircle } from "lucide-react";
-import { Link } from "@/i18n/navigation";
-import { PriceRangeSlider } from "@/components/store/price-range-slider";
-import type { StoreFilters } from "@/lib/store-query";
-import { buildStoreWhatsAppLink } from "@/lib/constants";
+import type { StoreFilters, StoreSort } from "@/lib/store-query";
 import { cn } from "@/lib/utils";
 
-type CategoryCount = { slug: string; name: string; count: number };
-type ConditionCount = { value: "excellent" | "good" | "fair"; label: string; count: number };
-
-export function StoreFilterRail({
-  locale,
-  activeCategorySlug,
-  categories,
-  allCategoriesCount,
-  conditions,
+/**
+ * Horizontal filter bar — replaces the earlier sidebar rail (brief §2.2.c):
+ * a title+count heading (rendered by the caller, StorePageContent) sits
+ * beside this row of quick controls. Price narrows to one of 4 fixed
+ * ranges instead of a slider, condition collapses to a single "excellent
+ * only" toggle, and "with sold" only shows up when there's something sold
+ * to include. All of it still reads/writes the same StoreFilters shape
+ * (minPrice/maxPrice/conditions/includeSold/sort), so an old deep link with
+ * different values (e.g. a 3-condition filter, or a custom price range)
+ * still filters correctly — it just won't highlight any of these buttons
+ * as active.
+ */
+export function StoreFilterBar({
   filters,
-  priceBounds,
+  hasSoldInScope,
   content,
   onApply,
-  onNavigate,
 }: {
-  locale: "ar" | "en";
-  activeCategorySlug?: string;
-  categories: CategoryCount[];
-  allCategoriesCount: number;
-  conditions: ConditionCount[];
   filters: StoreFilters;
-  priceBounds: { min: number; max: number };
+  hasSoldInScope: boolean;
   content: {
-    categoriesTitle: string;
-    allCategories: string;
-    conditionTitle: string;
-    priceTitle: string;
-    from: string;
-    to: string;
-    availabilityTitle: string;
-    availableOnly: string;
+    allPrices: string;
+    under150: string;
+    price150To400: string;
+    over400: string;
+    excellentOnly: string;
     includeSold: string;
-    sellTitle: string;
-    sellBody: string;
-    sellCta: string;
+    sortLabel: string;
+    sortOptions: readonly { value: StoreSort; label: string }[];
   };
-  /** Applies a filter change to the in-memory product list — no navigation, no DB hit (see StorePageContent). */
   onApply: (overrides: Partial<StoreFilters>) => void;
-  /** Called after a filter control is used — used to close the mobile filter sheet. */
-  onNavigate?: () => void;
 }) {
-  function apply(overrides: Partial<StoreFilters>) {
-    onApply(overrides);
-    onNavigate?.();
-  }
+  const pricePresets = [
+    { key: "all", label: content.allPrices, min: undefined, max: undefined },
+    { key: "under150", label: content.under150, min: undefined, max: 150 },
+    { key: "150-400", label: content.price150To400, min: 150, max: 400 },
+    { key: "over400", label: content.over400, min: 400, max: undefined },
+  ] as const;
 
-  function toggleCondition(value: "excellent" | "good" | "fair") {
-    const next = filters.conditions.includes(value)
-      ? filters.conditions.filter((c) => c !== value)
-      : [...filters.conditions, value];
-    apply({ conditions: next });
-  }
+  const excellentOnlyActive = filters.conditions.length === 1 && filters.conditions[0] === "excellent";
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <FilterCard title={content.categoriesTitle}>
-        <div className="flex flex-col gap-0.5">
-          <Link
-            href="/store"
-            onClick={() => onNavigate?.()}
-            className={cn(
-              "flex h-[38px] items-center justify-between rounded-[10px] px-3 text-sm",
-              !activeCategorySlug ? "bg-accent font-bold text-primary-dark" : "text-muted-foreground"
-            )}
-          >
-            <span>{content.allCategories}</span>
-            <span className="text-[12.5px] opacity-80">{allCategoriesCount}</span>
-          </Link>
-          {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/store/${cat.slug}`}
-              onClick={() => onNavigate?.()}
-              className={cn(
-                "flex h-[38px] items-center justify-between rounded-[10px] px-3 text-sm",
-                activeCategorySlug === cat.slug ? "bg-accent font-bold text-primary-dark" : "text-muted-foreground"
-              )}
-            >
-              <span>{cat.name}</span>
-              <span className="text-[12.5px]">{cat.count}</span>
-            </Link>
-          ))}
-        </div>
-      </FilterCard>
-
-      <FilterCard title={content.conditionTitle}>
-        <div className="flex flex-col gap-2.5">
-          {conditions.map((c) => (
-            <Checkbox
-              key={c.value}
-              checked={filters.conditions.includes(c.value)}
-              onChange={() => toggleCondition(c.value)}
-              label={c.label}
-              count={c.count}
-            />
-          ))}
-        </div>
-      </FilterCard>
-
-      <FilterCard title={content.priceTitle}>
-        <PriceRangeSlider
-          min={priceBounds.min}
-          max={priceBounds.max}
-          valueMin={filters.minPrice}
-          valueMax={filters.maxPrice}
-          onCommit={(minPrice, maxPrice) => apply({ minPrice, maxPrice })}
-          fromLabel={content.from}
-          toLabel={content.to}
-        />
-      </FilterCard>
-
-      <FilterCard title={content.availabilityTitle}>
-        <div className="flex flex-col gap-2.5">
-          <Checkbox checked={!filters.includeSold} onChange={() => apply({ includeSold: false })} label={content.availableOnly} />
-          <Checkbox checked={filters.includeSold} onChange={() => apply({ includeSold: true })} label={content.includeSold} />
-        </div>
-      </FilterCard>
-
-      <div className="rounded-2xl bg-ink p-[22px] text-ink-foreground">
-        <p className="font-heading mb-2 text-base font-extrabold">{content.sellTitle}</p>
-        <p className="mb-4 text-[13.5px] leading-relaxed opacity-78">{content.sellBody}</p>
-        <a
-          href={buildStoreWhatsAppLink(
-            locale === "en" ? "Hi, I'd like to sell my used furniture" : "مرحباً، بدي أبيع أثاثي المستعمل"
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex h-[42px] items-center justify-center gap-2 rounded-full bg-whatsapp text-sm font-bold text-whatsapp-foreground"
+    <div className="scroll -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0 lg:pb-0">
+      {pricePresets.map((preset) => (
+        <Chip
+          key={preset.key}
+          active={filters.minPrice === preset.min && filters.maxPrice === preset.max}
+          onClick={() => onApply({ minPrice: preset.min, maxPrice: preset.max })}
         >
-          <MessageCircle className="size-4" strokeWidth={1.9} />
-          {content.sellCta}
-        </a>
-      </div>
-    </div>
-  );
-}
-
-function FilterCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <p className="font-heading mb-3.5 text-[15px] font-extrabold">{title}</p>
-      {children}
-    </div>
-  );
-}
-
-function Checkbox({
-  checked,
-  onChange,
-  label,
-  count,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  label: string;
-  count?: number;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-      <input type="checkbox" checked={checked} onChange={onChange} className="sr-only" />
-      <span
-        className={cn(
-          "flex size-[19px] shrink-0 items-center justify-center rounded-[6px] border",
-          checked ? "border-primary bg-primary text-primary-foreground" : "border-border"
-        )}
+          {preset.label}
+        </Chip>
+      ))}
+      <Chip
+        active={excellentOnlyActive}
+        onClick={() => onApply({ conditions: excellentOnlyActive ? [] : ["excellent"] })}
       >
-        {checked && <Check className="size-3" strokeWidth={3} />}
-      </span>
-      <span className={checked ? "font-semibold" : "text-muted-foreground"}>{label}</span>
-      {count !== undefined && <span className="ms-auto text-[12.5px] text-muted-foreground">{count}</span>}
-    </label>
+        {content.excellentOnly}
+      </Chip>
+      {hasSoldInScope && (
+        <Chip active={filters.includeSold} onClick={() => onApply({ includeSold: !filters.includeSold })}>
+          {content.includeSold}
+        </Chip>
+      )}
+      <select
+        value={filters.sort}
+        onChange={(e) => onApply({ sort: e.target.value as StoreSort })}
+        aria-label={content.sortLabel}
+        className="h-11 shrink-0 rounded-full border-[1.5px] border-border bg-card px-[18px] text-[14px] font-semibold text-foreground"
+      >
+        {content.sortOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] px-[18px] text-[14px] font-semibold transition-colors",
+        active ? "border-ink bg-ink text-ink-foreground" : "border-border text-foreground hover:border-ink"
+      )}
+    >
+      {children}
+    </button>
   );
 }

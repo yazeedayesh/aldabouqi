@@ -1,5 +1,6 @@
 import { MessageCircle, Phone } from "lucide-react";
-import { buildStoreWhatsAppLink, STORE_PHONE_DISPLAY, STORE_PHONE_E164 } from "@/lib/constants";
+import { BUSINESS, STORE_WHATSAPP } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
 
 const content = {
   ar: {
@@ -35,7 +36,7 @@ export function StoreUnavailable({ locale }: { locale: "ar" | "en" }) {
       <p className="leading-relaxed text-muted-foreground">{c.body}</p>
       <div className="mt-2 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
         <a
-          href={buildStoreWhatsAppLink(c.whatsappMessage)}
+          href={buildWhatsAppLinkFor(STORE_WHATSAPP.e164, c.whatsappMessage)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-whatsapp px-6 text-sm font-bold text-whatsapp-foreground"
@@ -44,12 +45,12 @@ export function StoreUnavailable({ locale }: { locale: "ar" | "en" }) {
           {c.whatsapp}
         </a>
         <a
-          href={`tel:${STORE_PHONE_E164}`}
+          href={`tel:${BUSINESS.phoneE164}`}
           dir="ltr"
           className="flex h-[50px] items-center justify-center gap-2 rounded-full border-[1.5px] border-ink px-6 text-sm font-bold"
         >
           <Phone className="size-4" strokeWidth={1.7} />
-          {STORE_PHONE_DISPLAY}
+          {BUSINESS.phoneDisplay}
         </a>
       </div>
     </div>

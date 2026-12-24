@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { getDb } from "@/db";
 import { businessSettings, contactNumbers } from "@/db/schema";
-import { BUSINESS } from "@/lib/constants";
+import { BUSINESS, STORE_WHATSAPP } from "@/lib/constants";
 
 const REVALIDATE_SECONDS = 3600;
 
@@ -59,6 +59,14 @@ export const getDefaultContactNumber = cache(async () => {
   return rows.find((r) => r.isDefault) ?? null;
 });
 
-export function buildWhatsAppLinkFor(phoneE164: string, message: string) {
-  return `https://wa.me/${phoneE164.replace(/^\+/, "")}?text=${encodeURIComponent(message)}`;
-}
+/**
+ * The one number every "buy/ask about a piece" WhatsApp link on the store
+ * uses (brief §1) — separate from isDefault, which stays on the footer,
+ * tel: links and JSON-LD. Never throws: falls back to the hardcoded
+ * STORE_WHATSAPP constant so a cold cache or DB outage never breaks a
+ * product's WhatsApp button.
+ */
+export const getStoreWhatsAppNumber = cache(async () => {
+  const rows = await getCachedContactNumbers().catch(() => []);
+  return rows.find((r) => r.isStoreWhatsapp)?.phoneE164 ?? STORE_WHATSAPP.e164;
+});

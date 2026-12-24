@@ -7,15 +7,15 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "../src/db";
 import { adminUsers, businessSettings, contactNumbers, products } from "../src/db/schema";
-import { BUSINESS, STORE_PHONE_DISPLAY, STORE_PHONE_E164 } from "../src/lib/constants";
+import { BUSINESS, STORE_WHATSAPP } from "../src/lib/constants";
 
 async function main() {
   const db = getDb();
 
   // 1. Contact numbers — the site-wide default (BUSINESS.phoneE164) and the
-  // separate store number (STORE_PHONE_E164) from the earlier phone-scoping
-  // brief, unified into one admin-managed list (site owner decision,
-  // 2026-09-08: "وحّد كل شي بنظام أرقام التواصل الجديد").
+  // separate store number (STORE_WHATSAPP.e164) from the earlier
+  // phone-scoping brief, unified into one admin-managed list (site owner
+  // decision, 2026-09-08: "وحّد كل شي بنظام أرقام التواصل الجديد").
   const existingNumbers = await db.select().from(contactNumbers);
   if (existingNumbers.length === 0) {
     await db.insert(contactNumbers).values([
@@ -29,14 +29,14 @@ async function main() {
       },
       {
         label: "رقم المتجر",
-        phoneE164: STORE_PHONE_E164,
+        phoneE164: STORE_WHATSAPP.e164,
         supportsWhatsapp: true,
         supportsCall: true,
         isDefault: false,
         sortOrder: 1,
       },
     ]);
-    console.log(`Seeded 2 contact numbers (default: ${BUSINESS.phoneDisplay}, store: ${STORE_PHONE_DISPLAY}).`);
+    console.log(`Seeded 2 contact numbers (default: ${BUSINESS.phoneDisplay}, store: ${STORE_WHATSAPP.display}).`);
   } else {
     console.log(`Skipped contact_numbers seed — ${existingNumbers.length} row(s) already present.`);
   }
