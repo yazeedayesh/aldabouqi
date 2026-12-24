@@ -1,4 +1,5 @@
-import { buildStoreWhatsAppLink, STORE_PHONE_DISPLAY, STORE_PHONE_E164 } from "@/lib/constants";
+import { BUSINESS, STORE_WHATSAPP } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
 
 /**
  * Standalone HTML (no Next.js rendering pipeline, no DB read) returned
@@ -31,7 +32,7 @@ const content = {
 export function renderStoreUnavailableHtml(locale: "ar" | "en"): string {
   const c = content[locale];
   const dir = locale === "ar" ? "rtl" : "ltr";
-  const whatsappHref = buildStoreWhatsAppLink(c.whatsappMessage);
+  const whatsappHref = buildWhatsAppLinkFor(STORE_WHATSAPP.e164, c.whatsappMessage);
 
   return `<!doctype html>
 <html lang="${locale}" dir="${dir}">
@@ -57,7 +58,7 @@ export function renderStoreUnavailableHtml(locale: "ar" | "en"): string {
   <p>${c.body}</p>
   <div class="actions">
     <a class="btn whatsapp" href="${whatsappHref}" target="_blank" rel="noopener noreferrer">${c.whatsapp}</a>
-    <a class="btn call" href="tel:${STORE_PHONE_E164}" dir="ltr">${STORE_PHONE_DISPLAY}</a>
+    <a class="btn call" href="tel:${BUSINESS.phoneE164}" dir="ltr">${BUSINESS.phoneDisplay}</a>
   </div>
 </main>
 </body>

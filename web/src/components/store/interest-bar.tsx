@@ -4,7 +4,8 @@ import { useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { useInterestList } from "@/hooks/use-interest-list";
 import { usePathname } from "@/i18n/navigation";
-import { buildStoreWhatsAppLink, SITE_URL } from "@/lib/constants";
+import { SITE_URL } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ const content = {
 } as const;
 
 /** Floating counterpart to FloatingActions (§5), on the opposite corner so the two never overlap. */
-export function InterestBar({ locale }: { locale: "ar" | "en" }) {
+export function InterestBar({ locale, whatsappPhoneE164 }: { locale: "ar" | "en"; whatsappPhoneE164: string }) {
   const { items, remove, hydrated } = useInterestList();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -74,7 +75,7 @@ export function InterestBar({ locale }: { locale: "ar" | "en" }) {
           <Button
             className="mt-3 w-full bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp-dark"
             nativeButton={false}
-            render={<a href={buildStoreWhatsAppLink(message)} target="_blank" rel="noopener noreferrer" />}
+            render={<a href={buildWhatsAppLinkFor(whatsappPhoneE164, message)} target="_blank" rel="noopener noreferrer" />}
           >
             <MessageCircle className="size-4" strokeWidth={1.7} />
             {c.cta}

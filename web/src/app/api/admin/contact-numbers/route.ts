@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { contactNumbers } from "@/db/schema";
 import { contactNumberSchema } from "@/lib/validation";
 import { requireAdmin } from "@/lib/require-admin";
-import { unsetOtherDefaults } from "./unset-other-defaults";
+import { unsetOtherDefaults, unsetOtherStoreWhatsapp } from "./unset-other-defaults";
 
 export async function GET() {
   const { response } = await requireAdmin();
@@ -26,8 +26,13 @@ export async function POST(request: Request) {
 
   const db = getDb();
   if (parsed.data.isDefault) await unsetOtherDefaults(db);
+  if (parsed.data.isStoreWhatsapp) await unsetOtherStoreWhatsapp(db);
 
-  const [row] = await db.insert(contactNumbers).values(parsed.data).returning();
+  // The store WhatsApp/purchase number must support WhatsApp (brief §1.3) —
+  // enforced here rather than rejecting the request, since the admin form
+  // already disables that checkbox once this one is on.
+  const values = parsed.data.isStoreWhatsapp ? { ...parsed.data, supportsWhatsapp: true } : parsed.data;
+  const [row] = await db.insert(contactNumbers).values(values).returning();
   revalidatePath("/", "layout");
   revalidateTag("contact-numbers", { expire: 0 });
   revalidateTag("business", { expire: 0 });

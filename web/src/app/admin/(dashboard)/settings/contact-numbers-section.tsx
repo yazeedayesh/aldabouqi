@@ -11,9 +11,17 @@ type Draft = {
   supportsWhatsapp: boolean;
   supportsCall: boolean;
   isDefault: boolean;
+  isStoreWhatsapp: boolean;
 };
 
-const emptyDraft: Draft = { label: "", phoneE164: "", supportsWhatsapp: true, supportsCall: true, isDefault: false };
+const emptyDraft: Draft = {
+  label: "",
+  phoneE164: "",
+  supportsWhatsapp: true,
+  supportsCall: true,
+  isDefault: false,
+  isStoreWhatsapp: false,
+};
 
 export function ContactNumbersSection({ numbers }: { numbers: ContactNumber[] }) {
   const router = useRouter();
@@ -30,6 +38,7 @@ export function ContactNumbersSection({ numbers }: { numbers: ContactNumber[] })
       supportsWhatsapp: number.supportsWhatsapp,
       supportsCall: number.supportsCall,
       isDefault: number.isDefault,
+      isStoreWhatsapp: number.isStoreWhatsapp,
     });
     setError(null);
   }
@@ -76,7 +85,8 @@ export function ContactNumbersSection({ numbers }: { numbers: ContactNumber[] })
     <div className="rounded-[22px] bg-white p-6.5">
       <h2 className="mb-1.5 font-heading text-lg font-extrabold text-foreground">أرقام التواصل</h2>
       <p className="mb-4 text-[12.5px] leading-[1.75] text-admin-muted">
-        الأرقام المتاحة للاختيار بصفحة كل منتج. الرقم الافتراضي بينستخدم لأي منتج ما اخترتله رقم.
+        الأرقام المتاحة للاختيار بصفحة كل منتج. الرقم الافتراضي بينستخدم للاتصال وبالفوتر لأي منتج ما اخترتله رقم،
+        ورقم «واتساب المتجر والشراء» بينستخدم بكل زر واتساب لطلب أو شراء قطعة من المتجر ما إلها رقم مخصص.
       </p>
 
       <div className="grid grid-cols-[minmax(0,1fr)_140px_170px_90px] gap-3.5 pb-2.5 text-[12.5px] font-semibold text-admin-muted">
@@ -95,6 +105,9 @@ export function ContactNumbersSection({ numbers }: { numbers: ContactNumber[] })
               <span className="text-[14.5px] font-semibold text-foreground">{number.label}</span>
               {number.isDefault && (
                 <span className="flex h-6 items-center rounded-full bg-accent px-2.5 text-[11.5px] font-bold text-primary">افتراضي</span>
+              )}
+              {number.isStoreWhatsapp && (
+                <span className="flex h-6 items-center rounded-full bg-whatsapp/15 px-2.5 text-[11.5px] font-bold text-whatsapp-dark">واتساب المتجر</span>
               )}
             </div>
             <div dir="ltr" className="text-end font-mono text-[14.5px] text-admin-muted-2">{number.phoneE164}</div>
@@ -176,6 +189,20 @@ function EditRow({
         <label className="flex items-center gap-2 text-sm font-medium text-admin-muted-2">
           <input type="checkbox" checked={draft.isDefault} onChange={(e) => setDraft({ ...draft, isDefault: e.target.checked })} />
           تعيين كافتراضي
+        </label>
+        <label className="flex items-center gap-2 text-sm font-medium text-admin-muted-2">
+          <input
+            type="checkbox"
+            checked={draft.isStoreWhatsapp}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                isStoreWhatsapp: e.target.checked,
+                supportsWhatsapp: e.target.checked ? true : draft.supportsWhatsapp,
+              })
+            }
+          />
+          واتساب المتجر والشراء
         </label>
       </div>
       {error && <p className="mt-2 text-xs text-admin-danger">{error}</p>}

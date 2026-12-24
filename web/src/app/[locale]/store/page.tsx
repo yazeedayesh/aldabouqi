@@ -4,8 +4,8 @@ import { StorePageContent } from "@/components/store/store-page-content";
 import { StoreUnavailable } from "@/components/store/store-unavailable";
 import { buildMetadata } from "@/lib/seo";
 import { getCachedCategories, getCachedProducts } from "@/lib/store-data";
-import { getDefaultContactNumber } from "@/lib/business";
-import { STORE_PHONE_E164 } from "@/lib/constants";
+import { getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
+import { BUSINESS } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 
 // Matches the cached catalog's own revalidate window (lib/store-data.ts) —
@@ -98,12 +98,13 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
   // No searchParams here by design — filtering/sorting/pagination all run
   // client-side against this cached catalog (see StorePageContent), which
   // is what keeps this page static/ISR instead of forced-dynamic.
-  let allProducts, allCategories, defaultNumber;
+  let allProducts, allCategories, defaultNumber, storeWhatsapp;
   try {
-    [allProducts, allCategories, defaultNumber] = await Promise.all([
+    [allProducts, allCategories, defaultNumber, storeWhatsapp] = await Promise.all([
       getCachedProducts(),
       getCachedCategories(),
       getDefaultContactNumber(),
+      getStoreWhatsAppNumber(),
     ]);
   } catch {
     // Cold cache + unreachable DB — the one case unstable_cache's own
@@ -133,7 +134,8 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
           locale={loc}
           categories={visibleCategories.map((cat) => ({ slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn }))}
           allProducts={allProducts}
-          defaultPhoneE164={defaultNumber?.phoneE164 ?? STORE_PHONE_E164}
+          defaultPhoneE164={defaultNumber?.phoneE164 ?? BUSINESS.phoneE164}
+          storeWhatsappPhoneE164={storeWhatsapp}
           content={c}
           conditionLabels={conditionLabels[loc]}
         />

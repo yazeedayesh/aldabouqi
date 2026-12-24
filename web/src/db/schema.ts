@@ -74,6 +74,10 @@ export const contactNumbers = pgTable("contact_numbers", {
    * no simple "at most one true" constraint without a partial unique index
    * this project doesn't otherwise need. */
   isDefault: boolean("is_default").notNull().default(false),
+  /** The one number every store purchase/inquiry WhatsApp link uses — a
+   * separate flag from isDefault (see above), enforced the same way
+   * ("exactly one true" in the API layer, not a DB constraint). */
+  isStoreWhatsapp: boolean("is_store_whatsapp").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

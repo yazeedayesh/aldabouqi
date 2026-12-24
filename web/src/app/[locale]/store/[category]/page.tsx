@@ -9,8 +9,8 @@ import { FaqSection } from "@/components/sections/faq-section";
 import { BreadcrumbJsonLd, FaqJsonLd, JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo";
 import { categoryContent } from "@/lib/category-content";
-import { SITE_URL, STORE_PHONE_E164 } from "@/lib/constants";
-import { getDefaultContactNumber } from "@/lib/business";
+import { BUSINESS, SITE_URL } from "@/lib/constants";
+import { getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 3600;
@@ -135,12 +135,13 @@ export default async function CategoryPage({
 }: PageProps<"/[locale]/store/[category]">) {
   const { locale, category: slug } = await params;
 
-  let categories, allProducts, defaultNumber;
+  let categories, allProducts, defaultNumber, storeWhatsapp;
   try {
-    [categories, allProducts, defaultNumber] = await Promise.all([
+    [categories, allProducts, defaultNumber, storeWhatsapp] = await Promise.all([
       getCachedCategories(),
       getCachedProducts(),
       getDefaultContactNumber(),
+      getStoreWhatsAppNumber(),
     ]);
   } catch {
     // Cold cache + unreachable DB — see /store/page.tsx's matching catch
@@ -246,7 +247,8 @@ export default async function CategoryPage({
             .sort((a, b) => a.sortOrder - b.sortOrder)
             .map((cat) => ({ slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn }))}
           allProducts={allProducts}
-          defaultPhoneE164={defaultNumber?.phoneE164 ?? STORE_PHONE_E164}
+          defaultPhoneE164={defaultNumber?.phoneE164 ?? BUSINESS.phoneE164}
+          storeWhatsappPhoneE164={storeWhatsapp}
           content={c}
           conditionLabels={conditionLabels[loc]}
         />

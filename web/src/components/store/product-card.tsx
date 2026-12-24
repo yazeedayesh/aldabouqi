@@ -4,7 +4,7 @@ import { ProductCardImageCarousel } from "@/components/store/product-card-image-
 import { InterestToggleButton } from "@/components/store/interest-toggle-button";
 import { ProductWhatsAppCta } from "@/components/store/product-whatsapp-cta";
 import { Reveal } from "@/components/ui/reveal";
-import { STORE_PHONE_E164 } from "@/lib/constants";
+import { BUSINESS, STORE_WHATSAPP } from "@/lib/constants";
 import type { StoreListingProduct } from "@/lib/store-data";
 
 // Labels match the redesigned store's condition taxonomy (site owner
@@ -46,7 +46,8 @@ export function ProductCard({
   delayMs = 0,
   noPhotoLabel,
   priceOnRequestLabel,
-  callPhoneE164 = STORE_PHONE_E164,
+  callPhoneE164 = BUSINESS.phoneE164,
+  whatsappPhoneE164 = STORE_WHATSAPP.e164,
 }: {
   /** Only the listing-grid fields (see lib/store-data.ts's getCachedProducts) — every field used here (images, title, price, condition, status) is present; a full Product row satisfies this too, so the detail page's "related products" can pass one straight through. */
   product: StoreListingProduct;
@@ -62,6 +63,10 @@ export function ProductCard({
    * 2026-09-08 scopes it to "صفحة المنتج"). Callers pass the resolved
    * default so this stays live-editable instead of a hardcoded constant. */
   callPhoneE164?: string;
+  /** The card's "ask on WhatsApp" button always uses the store's purchase
+   * number (brief §1.4) — this one never takes a per-product override, on
+   * the card itself (unlike the product detail page). */
+  whatsappPhoneE164?: string;
 }) {
   const title = locale === "en" ? product.titleEn : product.titleAr;
   const c = content[locale];
@@ -116,7 +121,7 @@ export function ProductCard({
                     : `مرحباً، بدي أستفسر عن: ${title}`
                 }
                 label={c.whatsapp}
-                whatsappPhoneE164={callPhoneE164}
+                whatsappPhoneE164={whatsappPhoneE164}
               />
               <a
                 href={`tel:${callPhoneE164}`}

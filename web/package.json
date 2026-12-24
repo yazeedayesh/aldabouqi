@@ -11,7 +11,8 @@
     "db:studio": "dotenv -e .env.local -- drizzle-kit studio",
     "db:seed": "dotenv -e .env.local -- tsx scripts/seed.ts",
     "db:migrate-image-order": "dotenv -e .env.local -- tsx scripts/migrate-image-order.ts",
-    "db:migrate-admin-v2": "dotenv -e .env.local -- tsx scripts/migrate-admin-v2.ts"
+    "db:migrate-admin-v2": "dotenv -e .env.local -- tsx scripts/migrate-admin-v2.ts",
+    "db:migrate-store-whatsapp": "dotenv -e .env.local -- tsx scripts/migrate-store-whatsapp.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

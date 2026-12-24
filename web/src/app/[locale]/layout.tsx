@@ -10,6 +10,7 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { FloatingActions } from "@/components/layout/floating-actions";
 import { InterestBar } from "@/components/store/interest-bar";
+import { getStoreWhatsAppNumber } from "@/lib/business";
 import { ANALYTICS, BUSINESS, SITE_URL } from "@/lib/constants";
 import "../globals.css";
 
@@ -61,6 +62,9 @@ export default async function LocaleLayout({
   // Region-qualified, matching lib/seo.ts's hreflang (ar-JO/en-JO) — see
   // its comment for why plain "ar" is a missed geo-targeting signal here.
   const htmlLang = locale === "ar" ? "ar-JO" : "en-JO";
+  // Cached, never throws (see getStoreWhatsAppNumber) — safe to read on
+  // every page without risking the static shell on a DB outage.
+  const storeWhatsapp = await getStoreWhatsAppNumber();
 
   return (
     <html
@@ -73,8 +77,8 @@ export default async function LocaleLayout({
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
-          <FloatingActions locale={locale as "ar" | "en"} />
-          <InterestBar locale={locale as "ar" | "en"} />
+          <FloatingActions locale={locale as "ar" | "en"} storeWhatsappPhoneE164={storeWhatsapp} />
+          <InterestBar locale={locale as "ar" | "en"} whatsappPhoneE164={storeWhatsapp} />
         </NextIntlClientProvider>
 
         <Script

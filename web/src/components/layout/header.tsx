@@ -4,8 +4,11 @@ import { Link } from "@/i18n/navigation";
 import { SiteLogo } from "@/components/layout/site-logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { LocaleSwitchLink } from "@/components/layout/locale-switch-link";
+import { WhatsAppCtaLink } from "@/components/layout/whatsapp-cta-link";
 import { getCachedProducts } from "@/lib/store-data";
+import { getStoreWhatsAppNumber } from "@/lib/business";
 import { BUSINESS, buildWhatsAppLink } from "@/lib/constants";
+import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
 
 /**
  * Floating pill nav (v2 identity brief, 2026-09-07) — replaces the earlier
@@ -30,6 +33,9 @@ export async function Header() {
   const storeCount = await getCachedProducts()
     .then((allProducts) => allProducts.filter((p) => p.status === "available").length)
     .catch(() => 0);
+  const storeWhatsapp = await getStoreWhatsAppNumber();
+  const mainWhatsappHref = buildWhatsAppLink(cta("whatsappDefaultMessage"));
+  const storeWhatsappHref = buildWhatsAppLinkFor(storeWhatsapp, cta("whatsappStoreMessage"));
 
   const navLinks = [
     { href: "/about" as const, label: t("about") },
@@ -75,16 +81,15 @@ export async function Header() {
             <Store className="size-4" strokeWidth={2} />
             <span className="hidden sm:inline">{t("store")}</span>
           </Link>
-          <a
-            href={buildWhatsAppLink(cta("whatsappDefaultMessage"))}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={cta("whatsapp")}
+          <WhatsAppCtaLink
+            mainHref={mainWhatsappHref}
+            storeHref={storeWhatsappHref}
+            ariaLabel={cta("whatsapp")}
             className="hidden h-12 shrink-0 items-center gap-1.5 rounded-full bg-ink px-5 text-sm font-bold text-ink-foreground transition-colors hover:bg-ink/90 sm:flex"
           >
             <MessageCircle className="size-4" strokeWidth={2} />
             {cta("whatsapp")}
-          </a>
+          </WhatsAppCtaLink>
           <a
             href={`tel:${BUSINESS.phoneE164}`}
             aria-label={cta("call")}
@@ -92,7 +97,7 @@ export async function Header() {
           >
             <Phone className="size-4 sm:size-[18px]" strokeWidth={1.8} />
           </a>
-          <MobileNav storeCount={storeCount} />
+          <MobileNav storeCount={storeCount} storeWhatsappPhoneE164={storeWhatsapp} />
         </div>
       </div>
     </header>

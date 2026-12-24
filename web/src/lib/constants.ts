@@ -36,16 +36,16 @@ export function buildWhatsAppLink(message: string) {
   return `https://wa.me/${BUSINESS.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
-// The store (product pages, checkout) uses a separate call/WhatsApp number
-// from the rest of the site (site owner request, 2026-09-06) — everything
-// outside /store, including JSON-LD/NAP data above, keeps BUSINESS.phone*.
-export const STORE_PHONE_DISPLAY = "+962 78 581 8603";
-export const STORE_PHONE_E164 = "+962785818603";
-const STORE_WHATSAPP_NUMBER = "962785818603"; // no leading + for wa.me links
-
-export function buildStoreWhatsAppLink(message: string) {
-  return `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-}
+// Store purchase/inquiry WhatsApp number (site owner request, 2026-12):
+// every "ask/buy from the store" link uses this, separate from
+// BUSINESS.whatsappNumber which stays on the footer/JSON-LD/"sell to us"
+// flows. Only a last-resort fallback — the live value lives in
+// contact_numbers.isStoreWhatsapp (see lib/business.ts's
+// getStoreWhatsAppNumber), which every call site should prefer.
+export const STORE_WHATSAPP = {
+  e164: "+962788484091",
+  display: "+962 78 848 4091",
+} as const;
 
 export const ANALYTICS = {
   ga4MeasurementId: "G-9FH7PMRW14",

@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { areas } from "@/lib/areas";
-import { buildStoreWhatsAppLink, STORE_PHONE_DISPLAY } from "@/lib/constants";
+import { STORE_WHATSAPP } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 
 type Product = {
@@ -61,20 +61,11 @@ export function CheckoutForm({ product, locale }: { product: Product; locale: Lo
     }
 
     const order = await res.json();
-    const title = locale === "en" ? product.titleEn : product.titleAr;
-    const priceLine = product.price
-      ? locale === "en"
-        ? `Price: ${product.price} JOD`
-        : `السعر: ${product.price} د.أ`
-      : "";
-    const message =
-      locale === "en"
-        ? `Hi, I'd like to order: ${title}\n${priceLine}\nName: ${payload.customerName}\nPhone: ${payload.customerPhone}\nAddress: ${payload.deliveryAddress}`
-        : `مرحباً، بدي أطلب: ${title}\n${priceLine}\nالاسم: ${payload.customerName}\nالهاتف: ${payload.customerPhone}\nالعنوان: ${payload.deliveryAddress}`;
-
-    router.push(
-      `/store/order-confirmation/${order.id}?whatsapp=${encodeURIComponent(buildStoreWhatsAppLink(message))}`
-    );
+    // The confirmation page builds the WhatsApp message itself, server-side,
+    // from the saved order row — no customer name/phone/address traveling
+    // through a ?whatsapp= query param (brief §1.5: it used to leak into
+    // the URL, GA4, and Pixel, and let anyone swap in a different number).
+    router.push(`/store/order-confirmation/${order.id}`);
   }
 
   return (
@@ -126,8 +117,8 @@ export function CheckoutForm({ product, locale }: { product: Product; locale: Lo
       </Button>
       <p className="text-xs text-muted-foreground">
         {locale === "en"
-          ? `You'll be redirected to WhatsApp to confirm with us — no online payment, cash on delivery only. ${STORE_PHONE_DISPLAY}`
-          : `رح ننقلك لواتساب لتأكيد الطلب معنا — الدفع نقداً عند الاستلام فقط. ${STORE_PHONE_DISPLAY}`}
+          ? `You'll be redirected to WhatsApp to confirm with us — no online payment, cash on delivery only. ${STORE_WHATSAPP.display}`
+          : `رح ننقلك لواتساب لتأكيد الطلب معنا — الدفع نقداً عند الاستلام فقط. ${STORE_WHATSAPP.display}`}
       </p>
     </form>
   );

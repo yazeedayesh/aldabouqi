@@ -3,7 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { Phone, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getCachedCategories, getCachedProductBySlug, getCachedProducts } from "@/lib/store-data";
-import { getCachedContactNumbers, getDefaultContactNumber } from "@/lib/business";
+import { getCachedContactNumbers, getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
 import { PageHero } from "@/components/layout/page-hero";
 import { Button } from "@/components/ui/button";
 import { ProductGallery } from "@/components/store/product-gallery";
@@ -12,7 +12,7 @@ import { InterestToggleButton } from "@/components/store/interest-toggle-button"
 import { ProductCard } from "@/components/store/product-card";
 import { ProductJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo";
-import { BUSINESS, STORE_PHONE_E164 } from "@/lib/constants";
+import { BUSINESS } from "@/lib/constants";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 3600;
@@ -94,11 +94,12 @@ export default async function ProductDetailPage({
   // 2026-09-08: "بتضل موجودة وما بتنكسر روابطها").
   if (!product || product.visibility === "draft" || product.category !== category) notFound();
 
-  const [categories, relatedPool, contactNumberRows, defaultNumber] = await Promise.all([
+  const [categories, relatedPool, contactNumberRows, defaultNumber, storeWhatsapp] = await Promise.all([
     getCachedCategories(),
     getCachedProducts(),
     getCachedContactNumbers(),
     getDefaultContactNumber(),
+    getStoreWhatsAppNumber(),
   ]);
 
   const categoryRow = categories.find((c) => c.slug === category);
@@ -113,12 +114,13 @@ export default async function ProductDetailPage({
     ? contactNumberRows.find((n) => n.id === product.callContactNumberId)
     : undefined;
 
-  // Resolution order matches the admin form's own stated fallback chain:
-  // WhatsApp -> its own override, else the site default. Call -> its own
-  // override, else "same number as WhatsApp" (per the product form's
-  // placeholder text), else the site default.
-  const resolvedWhatsapp = whatsappNumber?.phoneE164 ?? defaultNumber?.phoneE164 ?? BUSINESS.phoneE164;
-  const resolvedCall = callNumber?.phoneE164 ?? whatsappNumber?.phoneE164 ?? defaultNumber?.phoneE164 ?? STORE_PHONE_E164;
+  // Resolution order (brief §1.3): WhatsApp -> its own override, else the
+  // store's purchase number. Call -> its own override, else the site
+  // default, else BUSINESS.phoneE164 — never falls back to the WhatsApp
+  // number, so a product's call button can't silently end up dialing the
+  // store's WhatsApp-only line.
+  const resolvedWhatsapp = whatsappNumber?.phoneE164 ?? storeWhatsapp;
+  const resolvedCall = callNumber?.phoneE164 ?? defaultNumber?.phoneE164 ?? BUSINESS.phoneE164;
 
   const title = loc === "en" ? product.titleEn : product.titleAr;
   const description = loc === "en" ? product.descriptionEn : product.descriptionAr;
@@ -352,7 +354,8 @@ export default async function ProductDetailPage({
                 locale={loc}
                 noPhotoLabel={content.noPhotoYet}
                 priceOnRequestLabel={content.priceOnRequest}
-                callPhoneE164={defaultNumber?.phoneE164 ?? STORE_PHONE_E164}
+                callPhoneE164={defaultNumber?.phoneE164 ?? BUSINESS.phoneE164}
+                whatsappPhoneE164={storeWhatsapp}
               />
             ))}
           </div>

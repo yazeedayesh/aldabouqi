@@ -67,6 +67,7 @@ export function StorePageContent({
   categories,
   allProducts,
   defaultPhoneE164,
+  storeWhatsappPhoneE164,
   content,
   conditionLabels,
 }: {
@@ -77,6 +78,8 @@ export function StorePageContent({
   /** The full published catalog (every category, every status) — see buildStoreView. */
   allProducts: StoreListingProduct[];
   defaultPhoneE164: string;
+  /** The store's purchase/inquiry WhatsApp number (brief §1) — passed down to every card's "ask" button, separate from defaultPhoneE164 (used for the card's call icon). */
+  storeWhatsappPhoneE164: string;
   content: {
     categoriesTitle: string;
     allCategories: string;
@@ -214,6 +217,7 @@ export function StorePageContent({
                   noPhotoLabel={content.noPhotoYet}
                   priceOnRequestLabel={content.priceOnRequest}
                   callPhoneE164={defaultPhoneE164}
+                  whatsappPhoneE164={storeWhatsappPhoneE164}
                 />
               ))}
             </div>

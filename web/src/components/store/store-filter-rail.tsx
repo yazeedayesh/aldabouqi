@@ -4,7 +4,7 @@ import { Check, MessageCircle } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { PriceRangeSlider } from "@/components/store/price-range-slider";
 import type { StoreFilters } from "@/lib/store-query";
-import { buildStoreWhatsAppLink } from "@/lib/constants";
+import { buildWhatsAppLink } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 type CategoryCount = { slug: string; name: string; count: number };
@@ -129,7 +129,7 @@ export function StoreFilterRail({
         <p className="font-heading mb-2 text-base font-extrabold">{content.sellTitle}</p>
         <p className="mb-4 text-[13.5px] leading-relaxed opacity-78">{content.sellBody}</p>
         <a
-          href={buildStoreWhatsAppLink(
+          href={buildWhatsAppLink(
             locale === "en" ? "Hi, I'd like to sell my used furniture" : "مرحباً، بدي أبيع أثاثي المستعمل"
           )}
           target="_blank"

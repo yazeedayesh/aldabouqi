@@ -79,6 +79,9 @@ export const contactNumberSchema = z.object({
   supportsWhatsapp: z.boolean(),
   supportsCall: z.boolean(),
   isDefault: z.boolean(),
+  /** "رقم واتساب المتجر والشراء" — exactly one row, enforced the same way
+   * as isDefault (unset-others in the API layer, see unset-other-defaults.ts). */
+  isStoreWhatsapp: z.boolean(),
   sortOrder: z.coerce.number().int(),
 });
 

@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { STORE_WHATSAPP } from "@/lib/constants";
 import type { Category, ContactNumber, Product, ProductSpec } from "@/db/schema";
 
 const conditions = [
@@ -109,6 +110,7 @@ export function ProductForm({
   const autoSlug = product ? product.slug : slugify(titleEn || titleAr);
   const effectiveSlug = manualSlugEdit ? slug : autoSlug;
   const defaultNumber = contactNumbers.find((n) => n.isDefault);
+  const storeWhatsappNumber = contactNumbers.find((n) => n.isStoreWhatsapp)?.phoneE164 ?? STORE_WHATSAPP.e164;
 
   const seoTitle = titleAr
     ? `${titleAr}${price && !priceOnRequest ? ` - ${price} د.أ` : ""} | شركة الدابوقي`
@@ -597,7 +599,7 @@ export function ProductForm({
                 numbers={contactNumbers.filter((n) => n.supportsWhatsapp)}
                 value={whatsappContactNumberId}
                 onChange={setWhatsappContactNumberId}
-                defaultLabel={defaultNumber ? `الرقم الرئيسي · ${defaultNumber.phoneE164}` : "الرقم الافتراضي"}
+                defaultLabel={`واتساب المتجر · ${storeWhatsappNumber}`}
                 ariaLabel="رقم واتساب"
               />
             </Field>
@@ -606,7 +608,7 @@ export function ProductForm({
                 numbers={contactNumbers.filter((n) => n.supportsCall)}
                 value={callContactNumberId}
                 onChange={setCallContactNumberId}
-                defaultLabel="نفس رقم واتساب"
+                defaultLabel={defaultNumber ? `الرقم الرئيسي · ${defaultNumber.phoneE164}` : "الرقم الرئيسي"}
                 ariaLabel="رقم الاتصال"
               />
             </Field>
