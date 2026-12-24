@@ -91,10 +91,10 @@ export function StoreHero({
               />
               <Link
                 href={`/store/${featured.product.category}/${featured.product.slug}`}
-                className="absolute end-5 bottom-5 flex items-center gap-4 rounded-2xl bg-card py-3 ps-5 pe-3.5 text-foreground"
+                className="absolute right-5 bottom-5 flex items-center gap-4 rounded-2xl bg-card py-3 ps-5 pe-3.5 text-foreground"
               >
                 <span className="grid">
-                  <span className="text-sm text-muted-foreground">{featured.title}</span>
+                  <span className="max-w-[130px] truncate text-sm text-muted-foreground lg:max-w-none">{featured.title}</span>
                   {featured.product.price && (
                     <span className="flex items-baseline gap-1.5">
                       <span className="font-heading text-xl font-black">{featured.product.price}</span>
