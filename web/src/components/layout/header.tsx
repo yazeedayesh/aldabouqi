@@ -1,10 +1,11 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { MessageCircle, Phone, Store } from "lucide-react";
+import { MessageCircle, Store } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { SiteLogo } from "@/components/layout/site-logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { LocaleSwitchLink } from "@/components/layout/locale-switch-link";
 import { WhatsAppCtaLink } from "@/components/layout/whatsapp-cta-link";
+import { HeaderCallOrInterest } from "@/components/layout/header-interest-toggle";
 import { getCachedProducts } from "@/lib/store-data";
 import { getStoreWhatsAppNumber } from "@/lib/business";
 import { BUSINESS, buildWhatsAppLink } from "@/lib/constants";
@@ -90,13 +91,7 @@ export async function Header() {
             <MessageCircle className="size-4" strokeWidth={2} />
             {cta("whatsapp")}
           </WhatsAppCtaLink>
-          <a
-            href={`tel:${BUSINESS.phoneE164}`}
-            aria-label={cta("call")}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border text-foreground transition-colors hover:border-primary hover:text-primary sm:size-12"
-          >
-            <Phone className="size-4 sm:size-[18px]" strokeWidth={1.8} />
-          </a>
+          <HeaderCallOrInterest phoneE164={BUSINESS.phoneE164} callLabel={cta("call")} interestLabel={t("interestList")} />
           <MobileNav storeCount={storeCount} storeWhatsappPhoneE164={storeWhatsapp} />
         </div>
       </div>

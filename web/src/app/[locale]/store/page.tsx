@@ -1,10 +1,14 @@
 import { setRequestLocale } from "next-intl/server";
 import { PageHero } from "@/components/layout/page-hero";
+import { StoreHero } from "@/components/store/store-hero";
+import { CategoryStrip, type CategoryStripItem } from "@/components/store/category-strip";
 import { StorePageContent } from "@/components/store/store-page-content";
 import { StoreUnavailable } from "@/components/store/store-unavailable";
 import { buildMetadata } from "@/lib/seo";
 import { getCachedCategories, getCachedProducts } from "@/lib/store-data";
 import { getStoreWhatsAppNumber } from "@/lib/business";
+import { formatItemCount } from "@/lib/format-count";
+import { pickHeroProduct, representativeImage } from "@/lib/store-representative";
 import type { Locale } from "@/i18n/routing";
 
 // Matches the cached catalog's own revalidate window (lib/store-data.ts) —
@@ -18,7 +22,12 @@ const content = {
     metaDescription: "تصفح قطع الأثاث المستعمل المتوفرة لدى الدابوقي حالياً في عمان — غرف نوم، صالونات، مكاتب، وأجهزة كهربائية بأسعار مناسبة.",
     pageTitle: "المتجر",
     headingLabel: "كل القطع",
-    heroSubtitle: "قطع مفحوصة ومصنّفة حسب الحالة، بأسعار واضحة. تواصل معنا على واتساب لأي استفسار أو لترتيب المعاينة والتوصيل.",
+    heroTitle: "كل شي لبيتك، مفحوص وسعره واضح",
+    heroSubtitle: "أثاث وأجهزة مستعملة بحالة موصوفة بصدق. بتعاينها ببلاش قبل ما تشتري، والتوصيل لكل مناطق عمّان.",
+    searchLabel: "دوّر بالمتجر",
+    searchPlaceholder: "شو بتدوّر عليه؟",
+    searchButtonLabel: "دوّر",
+    notifyLabel: "خبّرني لما توصل",
     priceOnRequest: "السعر عند التواصل",
     noPhotoYet: "الصورة قيد الإضافة",
     allCategories: "كل الأقسام",
@@ -48,7 +57,12 @@ const content = {
     metaDescription: "Browse the used furniture currently available from Aldabouqi in Amman — bedrooms, salons, offices, and appliances at fair prices.",
     pageTitle: "Store",
     headingLabel: "All items",
-    heroSubtitle: "Inspected pieces, graded by condition, with clear prices. Message us on WhatsApp for any question or to arrange a viewing and delivery.",
+    heroTitle: "Everything for your home, inspected and clearly priced",
+    heroSubtitle: "Used furniture and appliances, honestly graded. Inspect them free before you buy, with delivery across Amman.",
+    searchLabel: "Search the store",
+    searchPlaceholder: "What are you looking for?",
+    searchButtonLabel: "Search",
+    notifyLabel: "Notify me",
     priceOnRequest: "Price on request",
     noPhotoYet: "Photo coming soon",
     allCategories: "All Categories",
@@ -113,13 +127,53 @@ export default async function StorePage({ params }: PageProps<"/[locale]/store">
   }
 
   const visibleCategories = allCategories.filter((cat) => !cat.hidden).sort((a, b) => a.sortOrder - b.sortOrder);
+  const availableProducts = allProducts.filter((p) => p.status === "available");
+  const heroProduct = pickHeroProduct(allProducts);
+
+  const categoryStripItems: CategoryStripItem[] = [
+    {
+      slug: "all",
+      href: "/store",
+      name: c.allCategories,
+      count: availableProducts.length,
+      countLabel: formatItemCount(availableProducts.length, loc),
+      image: representativeImage(allProducts),
+    },
+    ...visibleCategories.map((cat) => {
+      const inCategory = allProducts.filter((p) => p.category === cat.slug);
+      const availableCount = inCategory.filter((p) => p.status === "available").length;
+      return {
+        slug: cat.slug,
+        href: `/store/${cat.slug}` as const,
+        name: loc === "en" ? cat.nameEn : cat.nameAr,
+        count: availableCount,
+        countLabel: formatItemCount(availableCount, loc),
+        image: cat.image ?? representativeImage(inCategory),
+      };
+    }),
+  ];
 
   return (
     <>
-      <PageHero title={c.pageTitle} crumbs={[{ href: "/store", label: c.pageTitle }]} />
-      <p className="mx-auto -mt-4 mb-2 max-w-2xl px-4 text-[15px] leading-relaxed text-muted-foreground sm:px-6 lg:px-12">
-        {c.heroSubtitle}
-      </p>
+      <StoreHero
+        locale={loc}
+        title={c.heroTitle}
+        subtitle={c.heroSubtitle}
+        searchLabel={c.searchLabel}
+        searchPlaceholder={c.searchPlaceholder}
+        searchButtonLabel={c.searchButtonLabel}
+        featured={
+          heroProduct && heroProduct.images.length > 0
+            ? {
+                product: heroProduct,
+                title: loc === "en" ? heroProduct.titleEn : heroProduct.titleAr,
+                imageUrl: [...heroProduct.images].sort((a, b) => a.order - b.order)[0]?.url ?? "",
+                imageAlt: loc === "en" ? heroProduct.titleEn : heroProduct.titleAr,
+              }
+            : undefined
+        }
+      />
+      <CategoryStrip items={categoryStripItems} activeSlug="all" notifyLabel={c.notifyLabel} />
       <div className="pb-14">
         <StorePageContent
           locale={loc}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { useInterestList } from "@/hooks/use-interest-list";
 import { usePathname } from "@/i18n/navigation";
+import { isStoreListingPath } from "@/lib/store-path";
 import { SITE_URL } from "@/lib/constants";
 import { buildWhatsAppLinkFor } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,9 @@ export function InterestBar({ locale, whatsappPhoneE164 }: { locale: "ar" | "en"
   const pathname = usePathname();
   const c = content[locale];
 
-  if (!hydrated || items.length === 0) return null;
+  // The store grid pages carry their own sticky "قائمتي" bar now (brief
+  // §2.2.g) — this floating version stays everywhere else on the site.
+  if (!hydrated || items.length === 0 || isStoreListingPath(pathname)) return null;
   const onProductPage = isProductDetailPath(pathname);
 
   const message = [

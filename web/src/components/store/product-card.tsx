@@ -4,20 +4,9 @@ import { InterestToggleButton } from "@/components/store/interest-toggle-button"
 import { ProductWhatsAppCta } from "@/components/store/product-whatsapp-cta";
 import { Reveal } from "@/components/ui/reveal";
 import { STORE_WHATSAPP } from "@/lib/constants";
+import { conditionBarCount, conditionLabels } from "@/lib/condition-content";
 import { cn } from "@/lib/utils";
 import type { StoreListingProduct } from "@/lib/store-data";
-
-// Labels match the redesigned store's condition taxonomy (site owner
-// follow-up, 2026-09-07) — DB values (excellent/good/fair) are unchanged,
-// only the Arabic display labels for "good" and "fair" moved.
-const conditionLabels = {
-  ar: { excellent: "ممتازة", good: "جيدة جدًا", fair: "جيدة" },
-  en: { excellent: "Excellent", good: "Very Good", fair: "Good" },
-} as const;
-
-// Filled bars out of 3 — the same 3-segment condition scale used on the
-// product page's explainer (store-v4 mockup's .bars/.b1/.b2/.b3).
-const conditionBarCount = { excellent: 3, good: 2, fair: 1 } as const;
 
 const content = {
   ar: { whatsapp: "اسأل عنها", sold: "تم البيع" },
@@ -62,6 +51,8 @@ export function ProductCard({
   priceOnRequestLabel,
   whatsappPhoneE164 = STORE_WHATSAPP.e164,
   big = false,
+  onExpand,
+  expanded = false,
 }: {
   /** Only the listing-grid fields (see lib/store-data.ts's getCachedProducts) — every field used here (images, title, price, condition, status, specs) is present; a full Product row satisfies this too, so the detail page's "related products" can pass one straight through. */
   product: StoreListingProduct;
@@ -75,6 +66,9 @@ export function ProductCard({
   whatsappPhoneE164?: string;
   /** The grid's first card on /store (page 1, no filter/search) — 2x2 on every breakpoint (brief §2.2.d). */
   big?: boolean;
+  /** When given, clicking the image opens the inline detail panel instead of navigating (brief §2.2.f) — only StorePageContent's grid passes this. */
+  onExpand?: () => void;
+  expanded?: boolean;
 }) {
   const title = locale === "en" ? product.titleEn : product.titleAr;
   const c = content[locale];
@@ -101,6 +95,9 @@ export function ProductCard({
             title={title}
             noPhotoLabel={noPhotoLabel}
             categorySlug={product.category}
+            onExpand={onExpand}
+            expanded={expanded}
+            toggleId={`product-image-${product.slug}`}
           />
 
           {isSold && <div className="pointer-events-none absolute inset-0 bg-background/68" />}

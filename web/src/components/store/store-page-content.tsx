@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
-import { Link } from "@/i18n/navigation";
 import { ProductCard } from "@/components/store/product-card";
+import { ProductDetailPanel } from "@/components/store/product-detail-panel";
 import { StoreFilterBar } from "@/components/store/store-filter-rail";
+import { StoreInterestBar } from "@/components/store/store-interest-bar";
 import { StorePagination } from "@/components/store/store-pagination";
 import { buildWhatsAppLink } from "@/lib/constants";
 import { formatItemCount } from "@/lib/format-count";
@@ -86,7 +87,6 @@ export function StorePageContent({
   /** Every card's "ask on WhatsApp" button (brief §1.4) — the card has no call action anymore. */
   storeWhatsappPhoneE164: string;
   content: {
-    allCategories: string;
     allPrices: string;
     under150: string;
     price150To400: string;
@@ -107,6 +107,14 @@ export function StorePageContent({
     emptyResultsTitle: string;
   };
 }) {
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+
+  function closeExpanded(slug: string) {
+    setExpandedSlug(null);
+    // Focus returns to the card that opened the panel (brief §2.2.f).
+    document.getElementById(`product-image-${slug}`)?.focus();
+  }
+
   const locationSearch = useSyncExternalStore(subscribeToLocationSearch, getLocationSearch, getServerLocationSearch);
   const filters = useMemo(
     () => parseStoreFilters(Object.fromEntries(new URLSearchParams(locationSearch).entries())),
@@ -154,25 +162,6 @@ export function StorePageContent({
 
   return (
     <div className="px-4 sm:px-6 lg:px-12">
-      {/* Mobile: horizontal category quick-nav (replaced by the full image strip in a later pass) */}
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto border-b border-border px-4 pb-3.5 sm:-mx-6 sm:px-6 lg:hidden">
-        <Link
-          href="/store"
-          className={`flex h-10 shrink-0 items-center rounded-full px-3.5 text-[13.5px] font-bold ${!activeCategorySlug ? "bg-accent text-primary-dark" : "border border-border text-muted-foreground"}`}
-        >
-          {content.allCategories}
-        </Link>
-        {categories.map((cat) => (
-          <Link
-            key={cat.slug}
-            href={`/store/${cat.slug}`}
-            className={`flex h-10 shrink-0 items-center rounded-full px-3.5 text-[13.5px] ${activeCategorySlug === cat.slug ? "bg-accent font-bold text-primary-dark" : "border border-border text-muted-foreground"}`}
-          >
-            {locale === "en" ? cat.nameEn : cat.nameAr}
-          </Link>
-        ))}
-      </div>
-
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5">
         <h2 className="font-heading text-2xl font-black" aria-live="polite">
           {headingLabel}، {formatItemCount(view.totalCount, locale)}
@@ -183,16 +172,29 @@ export function StorePageContent({
       <div className="grid grid-cols-2 gap-3 [grid-auto-flow:dense] sm:gap-5 lg:grid-cols-4">
         {gridItems.map((item) => {
           if (item.kind === "product") {
+            const isExpanded = expandedSlug === item.product.slug;
             return (
-              <ProductCard
-                key={item.product.id}
-                product={item.product}
-                locale={locale}
-                noPhotoLabel={content.noPhotoYet}
-                priceOnRequestLabel={content.priceOnRequest}
-                whatsappPhoneE164={storeWhatsappPhoneE164}
-                big={item.big}
-              />
+              <Fragment key={item.product.id}>
+                <ProductCard
+                  product={item.product}
+                  locale={locale}
+                  noPhotoLabel={content.noPhotoYet}
+                  priceOnRequestLabel={content.priceOnRequest}
+                  whatsappPhoneE164={storeWhatsappPhoneE164}
+                  big={item.big}
+                  expanded={isExpanded}
+                  onExpand={() => setExpandedSlug(isExpanded ? null : item.product.slug)}
+                />
+                {isExpanded && (
+                  <ProductDetailPanel
+                    product={item.product}
+                    locale={locale}
+                    whatsappPhoneE164={storeWhatsappPhoneE164}
+                    priceOnRequestLabel={content.priceOnRequest}
+                    onClose={() => closeExpanded(item.product.slug)}
+                  />
+                )}
+              </Fragment>
             );
           }
           if (item.kind === "sell-tile") {
@@ -203,6 +205,7 @@ export function StorePageContent({
       </div>
 
       <StorePagination filters={filters} totalPages={view.totalPages} onApply={applyFilters} />
+      <StoreInterestBar locale={locale} allProducts={allProducts} whatsappPhoneE164={storeWhatsappPhoneE164} />
     </div>
   );
 }

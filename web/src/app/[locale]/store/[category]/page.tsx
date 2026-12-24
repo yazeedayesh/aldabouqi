@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { permanentRedirect } from "@/i18n/navigation";
+import { ChevronLeft } from "lucide-react";
+import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getCachedCategories, getCachedProducts } from "@/lib/store-data";
 import { PageHero } from "@/components/layout/page-hero";
+import { CategoryStrip, type CategoryStripItem } from "@/components/store/category-strip";
 import { StorePageContent } from "@/components/store/store-page-content";
 import { StoreUnavailable } from "@/components/store/store-unavailable";
 import { FaqSection } from "@/components/sections/faq-section";
@@ -11,6 +13,8 @@ import { buildMetadata } from "@/lib/seo";
 import { categoryContent } from "@/lib/category-content";
 import { SITE_URL } from "@/lib/constants";
 import { getStoreWhatsAppNumber } from "@/lib/business";
+import { formatItemCount } from "@/lib/format-count";
+import { representativeImage } from "@/lib/store-representative";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 3600;
@@ -37,6 +41,7 @@ const content = {
   ar: {
     priceOnRequest: "السعر عند التواصل",
     noPhotoYet: "الصورة قيد الإضافة",
+    notifyLabel: "خبّرني لما توصل",
     allCategories: "كل الأقسام",
     allPrices: "كل الأسعار",
     under150: "تحت 150",
@@ -64,6 +69,7 @@ const content = {
   en: {
     priceOnRequest: "Price on request",
     noPhotoYet: "Photo coming soon",
+    notifyLabel: "Notify me",
     allCategories: "All Categories",
     allPrices: "All prices",
     under150: "Under 150",
@@ -176,6 +182,31 @@ export default async function CategoryPage({
 
   const faq = extra ? (locale === "en" ? extra.faqEn : extra.faqAr) : [];
 
+  const visibleCategories = categories.filter((cat) => !cat.hidden).sort((a, b) => a.sortOrder - b.sortOrder);
+  const availableProducts = allProducts.filter((p) => p.status === "available");
+  const categoryStripItems: CategoryStripItem[] = [
+    {
+      slug: "all",
+      href: "/store",
+      name: c.allCategories,
+      count: availableProducts.length,
+      countLabel: formatItemCount(availableProducts.length, loc),
+      image: representativeImage(allProducts),
+    },
+    ...visibleCategories.map((cat) => {
+      const inCategory = allProducts.filter((p) => p.category === cat.slug);
+      const availableCount = inCategory.filter((p) => p.status === "available").length;
+      return {
+        slug: cat.slug,
+        href: `/store/${cat.slug}` as const,
+        name: loc === "en" ? cat.nameEn : cat.nameAr,
+        count: availableCount,
+        countLabel: formatItemCount(availableCount, loc),
+        image: cat.image ?? representativeImage(inCategory),
+      };
+    }),
+  ];
+
   return (
     <>
       <BreadcrumbJsonLd
@@ -205,26 +236,37 @@ export default async function CategoryPage({
         />
       )}
       {faq.length > 0 && <FaqJsonLd items={faq} />}
-      <PageHero
-        title={name}
-        crumbs={[
-          { href: "/store", label: c.storeLabel },
-          { href: `/store/${slug}`, label: name },
-        ]}
-        image={
-          categoryRow.image
-            ? {
-                src: categoryRow.image,
-                alt:
-                  locale === "en"
-                    ? `Used ${name} for sale in Amman`
-                    : `${name} مستعملة للبيع في عمّان`,
-              }
-            : undefined
-        }
-      />
+
+      {/* Breadcrumb + single H1 — replaces PageHero on category pages
+          (brief §2.3): the page used to have two H1s between PageHero's
+          own title and the grid's own heading. */}
+      <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-12">
+        <nav aria-label="breadcrumb">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <li>
+              <Link href="/store" className="hover:text-primary">
+                {c.storeLabel}
+              </Link>
+            </li>
+            <li className="flex items-center gap-1.5">
+              <ChevronLeft className="size-3.5 rtl:rotate-0 ltr:rotate-180" />
+              <span>{name}</span>
+            </li>
+          </ol>
+        </nav>
+        <h1 className="mt-2 font-heading text-3xl font-black sm:text-4xl">{name}</h1>
+      </div>
+
+      <div className="pt-6">
+        <CategoryStrip
+          items={categoryStripItems}
+          activeSlug={categoryRow.slug}
+          notifyLabel={c.notifyLabel}
+        />
+      </div>
+
       {extra && (
-        <section className="mx-auto max-w-4xl px-4 pt-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-4xl px-4 pb-2 sm:px-6 lg:px-8">
           <p className="leading-relaxed text-muted-foreground">{locale === "en" ? extra.introEn : extra.introAr}</p>
         </section>
       )}
@@ -233,10 +275,7 @@ export default async function CategoryPage({
           locale={loc}
           activeCategorySlug={categoryRow.slug}
           headingLabel={name}
-          categories={categories
-            .filter((cat) => !cat.hidden)
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map((cat) => ({ slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn }))}
+          categories={visibleCategories.map((cat) => ({ slug: cat.slug, nameAr: cat.nameAr, nameEn: cat.nameEn }))}
           allProducts={allProducts}
           storeWhatsappPhoneE164={storeWhatsapp}
           content={c}
