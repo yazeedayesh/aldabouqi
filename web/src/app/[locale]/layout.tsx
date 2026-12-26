@@ -9,6 +9,7 @@ import { bodyFont, headingFont } from "@/lib/fonts";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { FloatingActions } from "@/components/layout/floating-actions";
+import { ContactClickTracker } from "@/components/layout/contact-click-tracker";
 import { InterestBar } from "@/components/store/interest-bar";
 import { getStoreWhatsAppNumber } from "@/lib/business";
 import { ANALYTICS, BUSINESS, SITE_URL } from "@/lib/constants";
@@ -73,6 +74,7 @@ export default async function LocaleLayout({
       className={`${bodyFont.variable} ${headingFont.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <ContactClickTracker />
         <NextIntlClientProvider locale={locale}>
           <Header />
           <main className="flex-1">{children}</main>
@@ -91,6 +93,7 @@ export default async function LocaleLayout({
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
             gtag('config', '${ANALYTICS.ga4MeasurementId}');
+            gtag('config', '${ANALYTICS.googleAdsId}');
           `}
         </Script>
         <Script id="meta-pixel-init" strategy="afterInteractive">
