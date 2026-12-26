@@ -50,4 +50,13 @@ export const STORE_WHATSAPP = {
 export const ANALYTICS = {
   ga4MeasurementId: "G-9FH7PMRW14",
   metaPixelId: "2346895512405626",
+  googleAdsId: "AW-18441171698",
+} as const;
+
+// Google Ads conversion actions — seller line only (BUSINESS.phoneE164).
+// STORE_WHATSAPP traffic is GA4-only, never an Ads conversion (site owner
+// rule, 2026-12: ads budget is for furniture-buying leads, not store sales).
+export const GOOGLE_ADS_CONVERSION_LABELS = {
+  whatsapp: "wBXwCJvCsdUdEPLlt9lE",
+  call: "xzsuCJ7CsdUdEPLlt9lE",
 } as const;
