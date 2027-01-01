@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
-import { getLocale } from "next-intl/server";
+"use client";
+
+import { useLocale } from "next-intl";
 import { Home, MessageCircle, Search } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -39,16 +40,16 @@ const content = {
   },
 } as const;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = (await getLocale()) as Locale;
-  return {
-    title: locale === "en" ? "Page Not Found" : "الصفحة غير موجودة",
-    robots: { index: false, follow: false },
-  };
-}
-
-export default async function NotFound() {
-  const locale = (await getLocale()) as Locale;
+/**
+ * A Client Component on purpose. Reading the locale on the server here means
+ * next-intl falls back to request headers, which Next.js forbids while
+ * rendering a cached (ISR) route — so every unknown URL under /store or
+ * /areas answered 500 instead of 404 (found 2027-01-01). On the client the
+ * locale comes from the layout's NextIntlClientProvider instead. Next.js
+ * adds robots:noindex to every 404 itself, so no metadata is needed.
+ */
+export default function NotFound() {
+  const locale = useLocale() as Locale;
   const c = content[locale] ?? content.ar;
 
   return (
