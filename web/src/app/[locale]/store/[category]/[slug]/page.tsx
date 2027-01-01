@@ -13,6 +13,7 @@ import { ProductJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo";
 import { buildProductMetaDescription, buildProductMetaTitle } from "@/lib/product-meta";
 import { BUSINESS } from "@/lib/constants";
+import { APPLIANCE_TEST_DAYS, hasTestPeriod } from "@/lib/return-policy";
 import { conditionBarCount, conditionLabels, conditionExplainer } from "@/lib/condition-content";
 import type { StoreListingProduct } from "@/lib/store-data";
 import type { Locale } from "@/i18n/routing";
@@ -173,6 +174,7 @@ export default async function ProductDetailPage({
   const isAvailable = product.status === "available";
   const isSold = product.status === "sold";
   const productPath = `/store/${category}/${slug}`;
+  const testPeriod = hasTestPeriod(category);
 
   const content = {
     ar: {
@@ -184,12 +186,14 @@ export default async function ProductDetailPage({
       whatsappCta: "اسأل عنها واتساب",
       call: "اتصل الآن",
       cod: "اطلبها بالدفع عند الاستلام",
-      trustPreviewTitle: "عاينها ببلاش",
-      trustPreviewBody: "بتشوف القطعة وبتتأكد منها قبل ما تدفع.",
+      trustPreviewTitle: testPeriod ? `معك ${APPLIANCE_TEST_DAYS} أيام فحص` : "عاينها ببلاش",
+      trustPreviewBody: testPeriod
+        ? "بتعاين الجهاز قبل ما تدفع، وإذا طلع فيه عطل خلال المدة بترجّعه."
+        : "بتعاينها بمكانها وبتتأكد منها قبل ما تدفع، لأن القطع المستعملة ما بتترجع بعد ما توخذها.",
       trustCodTitle: "ادفع عند الاستلام",
       trustCodBody: "بتدفع لما توصلك القطعة، مش قبل.",
       trustDeliveryTitle: "منوصلها لباب بيتك",
-      trustDeliveryBody: "توصيل لجميع مناطق عمّان، وللمحافظات حسب المنطقة.",
+      trustDeliveryBody: "توصيل لجميع مناطق عمّان وللمحافظات، وأجرة التوصيل بنتفق عليها معك حسب المنطقة.",
       zoomHint: "اضغط للتكبير",
       noPhotoYet: "الصورة قيد الإضافة",
       relatedTitle: "بتلبق معها",
@@ -204,12 +208,14 @@ export default async function ProductDetailPage({
       whatsappCta: "Ask on WhatsApp",
       call: "Call now",
       cod: "Order (Cash on Delivery)",
-      trustPreviewTitle: "Preview for free",
-      trustPreviewBody: "See the piece and make sure before you pay.",
+      trustPreviewTitle: testPeriod ? `${APPLIANCE_TEST_DAYS} days to test it` : "Preview for free",
+      trustPreviewBody: testPeriod
+        ? "See the appliance before you pay, and return it if it turns out to be faulty within that time."
+        : "See the piece where it is and make sure before you pay, as used furniture can't be returned once you take it.",
       trustCodTitle: "Pay on delivery",
       trustCodBody: "You pay when the piece arrives, not before.",
       trustDeliveryTitle: "We'll deliver it to your door",
-      trustDeliveryBody: "Delivery across every area of Amman, and to other governorates depending on the area.",
+      trustDeliveryBody: "Delivery across Amman and to other governorates, for a fee we agree with you based on your area.",
       zoomHint: "Click to zoom",
       noPhotoYet: "Photo coming soon",
       relatedTitle: "Goes well with it",
@@ -228,6 +234,7 @@ export default async function ProductDetailPage({
         price={product.price}
         status={product.status}
         path={productPath}
+        category={category}
       />
       <BreadcrumbJsonLd
         items={[
