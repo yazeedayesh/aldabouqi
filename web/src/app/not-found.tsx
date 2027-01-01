@@ -24,6 +24,9 @@ export default function RootNotFound() {
             يمكن الرابط قديم أو مكتوب غلط — بس الموقع شغال تمام.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {/* Plain <a>: this page is its own root layout, so leaving it needs
+                a full page load rather than a client-side navigation. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/"
               className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-extrabold text-primary-foreground"

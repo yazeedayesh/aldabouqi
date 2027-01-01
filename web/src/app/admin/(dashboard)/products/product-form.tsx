@@ -108,7 +108,6 @@ export function ProductForm({
   const [callContactNumberId, setCallContactNumberId] = useState(product?.callContactNumberId ?? "");
 
   const autoSlug = product ? product.slug : slugify(titleEn || titleAr);
-  const effectiveSlug = manualSlugEdit ? slug : autoSlug;
   const defaultNumber = contactNumbers.find((n) => n.isDefault);
   const storeWhatsappNumber = contactNumbers.find((n) => n.isStoreWhatsapp)?.phoneE164 ?? STORE_WHATSAPP.e164;
 

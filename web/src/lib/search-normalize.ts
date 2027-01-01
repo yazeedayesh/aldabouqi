@@ -16,7 +16,7 @@ const ARABIC_INDIC_DIGITS: Record<string, string> = {
   "٩": "9",
 };
 
-export function normalizeSearchText(input: string): string {
+function normalizeSearchText(input: string): string {
   return input
     .replace(/[أإآا]/g, "ا")
     .replace(/ة/g, "ه")

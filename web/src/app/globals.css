@@ -8,21 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-body);
-  --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-heading);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -140,19 +126,6 @@
   --admin-faint: #a3a8ae;
   --admin-danger-bg: #fbebe7;
   --admin-danger: #b4462f;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
@@ -174,19 +147,6 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
@@ -275,10 +235,6 @@
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
-@keyframes drawLine {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
 @keyframes glow {
   0%, 100% { box-shadow: 0 18px 50px -22px rgb(15 163 107 / 55%); }
   50% { box-shadow: 0 24px 70px -18px rgb(15 163 107 / 85%); }
@@ -311,21 +267,13 @@
   animation: shimmer 5.5s linear infinite;
 }
 
-.draw-line {
-  transform-origin: right;
-  animation: drawLine 1.6s 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rise, .mq, .mq-r, .kb, .fl, .fl-2, .spin-slow, .glow, .shine, .draw-line {
+  .rise, .mq, .mq-r, .kb, .fl, .fl-2, .spin-slow, .glow, .shine {
     animation: none !important;
   }
   .rise {
     opacity: 1;
     transform: none;
-  }
-  .draw-line {
-    transform: scaleX(1);
   }
   .shine {
     -webkit-background-clip: initial;
@@ -358,37 +306,6 @@
     transform: none;
     transition: none;
   }
-}
-
-/* Dual-thumb price range slider (store filter rail): two overlapping
-   <input type="range"> stacked on the same track. The inputs themselves
-   are pointer-events:none (so clicking the track doesn't grab whichever
-   input happens to be on top) while each thumb re-enables pointer events,
-   so both stay independently draggable. */
-.range-thumb::-webkit-slider-thumb {
-  appearance: none;
-  pointer-events: auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 2.5px solid var(--primary);
-  cursor: pointer;
-}
-
-.range-thumb::-moz-range-thumb {
-  pointer-events: auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 2.5px solid var(--primary);
-  cursor: pointer;
-}
-
-.range-thumb::-webkit-slider-runnable-track,
-.range-thumb::-moz-range-track {
-  background: transparent;
 }
 
 /* Native touch-swipe image carousels (product card + product gallery,

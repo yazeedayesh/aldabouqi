@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { getCategoryIcon } from "@/lib/category-icons";
 
 /**
@@ -21,8 +22,6 @@ export function ProductImagePlaceholder({
   label: string;
   categorySlug?: string;
 }) {
-  const Icon = getCategoryIcon(categorySlug ?? "");
-
   return (
     <div className="relative flex size-full flex-col items-center justify-center gap-3 overflow-hidden bg-gradient-to-br from-secondary via-background to-accent">
       {/* Soft gold halo behind the mark, so the tile has depth instead of
@@ -31,11 +30,11 @@ export function ProductImagePlaceholder({
         aria-hidden
         className="pointer-events-none absolute size-40 rounded-full bg-primary/10 blur-2xl"
       />
-      <Icon
-        aria-hidden
-        strokeWidth={1.2}
-        className="relative size-14 text-primary/55"
-      />
+      {createElement(getCategoryIcon(categorySlug ?? ""), {
+        "aria-hidden": true,
+        strokeWidth: 1.2,
+        className: "relative size-14 text-primary/55",
+      })}
       <span className="relative px-4 text-center text-xs font-medium tracking-wide text-foreground/45">
         {label}
       </span>
