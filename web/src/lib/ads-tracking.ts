@@ -18,7 +18,7 @@ function normalizePhoneDigits(raw: string) {
   return digits;
 }
 
-export function parseContactHref(href: string): { kind: ContactKind; phoneDigits: string } | null {
+function parseContactHref(href: string): { kind: ContactKind; phoneDigits: string } | null {
   if (/^tel:/i.test(href)) {
     return { kind: "call", phoneDigits: normalizePhoneDigits(href.slice(4)) };
   }
