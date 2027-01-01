@@ -5,6 +5,7 @@ import { buildKit } from "../src/lib/budget-kit";
 import { normalizeSearchQuery, matchesSearchWords } from "../src/lib/search-normalize";
 import { formatItemCount } from "../src/lib/format-count";
 import { buildProductMetaDescription, buildProductMetaTitle } from "../src/lib/product-meta";
+import { buildReturnPolicySchema } from "../src/lib/return-policy";
 import { isStorePath, isStoreListingPath } from "../src/lib/store-path";
 
 let passed = 0;
@@ -54,6 +55,14 @@ check(
   matchesSearchWords("طقم كنب أمريكي 7 مقاعد", normalizeSearchQuery("كنب ٨")),
   false
 );
+
+// return policy (owner's terms, 2027-01-01).
+check(
+  "return policy: used furniture is not returnable",
+  buildReturnPolicySchema("salons")?.returnPolicyCategory,
+  "https://schema.org/MerchantReturnNotPermitted"
+);
+check("return policy: appliances claim nothing in schema", buildReturnPolicySchema("appliances"), null);
 
 // product <title>/description (Search Console + SEO audit, 2027-01-01).
 check(
