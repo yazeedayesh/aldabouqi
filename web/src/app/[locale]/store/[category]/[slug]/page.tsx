@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { ChevronLeft, Phone, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { Link, permanentRedirect } from "@/i18n/navigation";
 import { getCachedCategories, getCachedProductBySlug, getCachedProducts } from "@/lib/store-data";
 import { getCachedContactNumbers, getDefaultContactNumber, getStoreWhatsAppNumber } from "@/lib/business";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,25 @@ import { InterestToggleButton } from "@/components/store/interest-toggle-button"
 import { ProductCard } from "@/components/store/product-card";
 import { ProductJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo";
+import { buildProductMetaDescription, buildProductMetaTitle } from "@/lib/product-meta";
 import { BUSINESS } from "@/lib/constants";
 import { conditionBarCount, conditionLabels, conditionExplainer } from "@/lib/condition-content";
 import type { StoreListingProduct } from "@/lib/store-data";
 import type { Locale } from "@/i18n/routing";
 
 export const revalidate = 3600;
+
+/**
+ * Without this, a dynamic segment is rendered from scratch on every single
+ * visit — `revalidate` above is ignored — which cost product pages 1-1.5s of
+ * server time each. Never throws, same reasoning as the category page's own
+ * generateStaticParams: a DB outage must not fail the build, and anything
+ * missing here still renders (and is then cached) on first request.
+ */
+export async function generateStaticParams() {
+  const rows = await getCachedProducts().catch(() => []);
+  return rows.map((row) => ({ category: row.category, slug: row.slug }));
+}
 
 // A product's complementary category for the "بتلبق معها" rail (brief
 // §2.4): its first 2 items come from here (when it has any), the rest
@@ -29,6 +42,23 @@ const relatedComplementCategory: Partial<Record<string, string>> = {
   bedrooms: "other",
   offices: "offices",
 };
+
+// Seed rows that were reused in /admin for a completely different piece in a
+// different category, keeping the original slug: "washing-machine-1" is now a
+// manager's desk, "office-desk-set-1" a double bed. Following the product
+// would send someone looking for a washing machine to a desk, so these old
+// URLs go to the category they were in instead. Only consulted when the
+// category in the URL no longer matches, so moving a row back is safe.
+// Nothing needs adding here for products moved or deleted from now on.
+const reusedProductUrls = new Set([
+  "appliances/washing-machine-1",
+  "appliances/refrigerator-1",
+  "offices/office-desk-set-1",
+  "dining-tables/dining-table-4-1",
+  "dining-tables/dining-table-6-1",
+  "electronics/tv-smart-1",
+  "other/carpet-persian-1",
+]);
 
 /** Hides a spec whose value is still the design's bracketed placeholder
  * text (brief §2.4: "النص بين الأقواس ... ممنوع يطلع للزبون") — e.g.
@@ -44,25 +74,9 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/store/[c
 
   const title = locale === "en" ? product.titleEn : product.titleAr;
   const description = locale === "en" ? product.descriptionEn : product.descriptionAr;
-  // The shortened titles from the brief's data cleanup (§3.1) dropped the
-  // word "مستعمل" ("used") that used to carry the "used furniture" keyword
-  // in the <title> — re-added here explicitly instead, split by whether
-  // this is an appliance or a furniture piece.
-  const usedKindAr = product.category === "appliances" ? "أجهزة مستعملة" : "أثاث مستعمل للبيع في عمّان";
-  // Price appended only when known — "price on request" is never spelled out
-  // in the <title> itself (brief §10.2).
-  const pageTitle =
-    locale === "en"
-      ? product.price != null
-        ? `${title}, Used, for Sale in Amman - ${product.price} JOD | Aldabouqi`
-        : `${title}, Used, for Sale in Amman | Aldabouqi`
-      : product.price != null
-        ? `${title}، ${usedKindAr} - ${product.price} د.أ | الدابوقي`
-        : `${title}، ${usedKindAr} | الدابوقي`;
-
   return buildMetadata({
-    title: pageTitle,
-    description,
+    title: buildProductMetaTitle({ title, price: product.price, category: product.category, locale: locale as Locale }),
+    description: buildProductMetaDescription(description),
     path: `/store/${category}/${slug}`,
     locale: locale as Locale,
     ogImage: product.images[0]?.url,
@@ -77,14 +91,34 @@ export default async function ProductDetailPage({
   const loc = locale as Locale;
 
   const product = await getCachedProductBySlug(slug);
-  // A product under the wrong category in the URL 404s instead of rendering
-  // normally — letting it through would give every product two indexable
-  // URLs (its real category and any other slug someone types), which is
-  // duplicate content, not a convenience. A "draft" product 404s too
-  // ("ما انعرض أبدًا") but "hidden" deliberately does NOT — its direct URL
-  // keeps working, it's just excluded from listings (admin v2 brief,
-  // 2026-09-08: "بتضل موجودة وما بتنكسر روابطها").
-  if (!product || product.visibility === "draft" || product.category !== category) notFound();
+
+  // Draft products 404 ("ما انعرض أبدًا"); "hidden" deliberately does NOT —
+  // its direct URL keeps working, it's just excluded from listings (admin v2
+  // brief, 2026-09-08: "بتضل موجودة وما بتنكسر روابطها").
+  if (product?.visibility === "draft") notFound();
+
+  // Moved to another category in /admin: the old URL follows the product.
+  // Rendering it here instead would give one product two indexable URLs, and
+  // 404ing (what this did until 2027-01-01) broke the link for Google and
+  // for anyone who had saved it.
+  if (product && product.category !== category) {
+    const target = reusedProductUrls.has(`${category}/${slug}`)
+      ? `/store/${category}`
+      : `/store/${product.category}/${product.slug}`;
+    permanentRedirect({ href: target, locale: loc });
+  }
+
+  // Deleted, or its slug was edited: the owner's rule is that a removed
+  // product sends people to its category, never to a 404 (brief 2026-09-05,
+  // §10.1 item 6). A DB failure throws above rather than returning null, so
+  // an outage can't be mistaken for a deletion.
+  if (!product) {
+    const knownCategories = await getCachedCategories();
+    if (knownCategories.some((c) => c.slug === category)) {
+      permanentRedirect({ href: `/store/${category}`, locale: loc });
+    }
+    notFound();
+  }
 
   const [categories, relatedPool, contactNumberRows, defaultNumber, storeWhatsapp] = await Promise.all([
     getCachedCategories(),
@@ -312,6 +346,7 @@ export default async function ProductDetailPage({
               {isAvailable && product.price != null && (
                 <Link
                   href={`/store/checkout?product=${product.slug}`}
+                  rel="nofollow"
                   className="text-center text-sm font-semibold text-foreground hover:text-primary"
                 >
                   {content.cod}
