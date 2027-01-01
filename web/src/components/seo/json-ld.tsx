@@ -1,5 +1,6 @@
 import { BUSINESS, SITE_URL } from "@/lib/constants";
 import { getBusinessSettings, getDefaultContactNumber } from "@/lib/business";
+import { buildReturnPolicySchema } from "@/lib/return-policy";
 
 /**
  * Typed JSON-LD helpers mirroring the current site's structured data
@@ -221,6 +222,7 @@ export function ProductJsonLd({
   price,
   status,
   path,
+  category,
 }: {
   name: string;
   description: string;
@@ -228,8 +230,10 @@ export function ProductJsonLd({
   price: number | null;
   status: keyof typeof availabilityBySchemaStatus;
   path: string;
+  category: string;
 }) {
   const url = `${SITE_URL}${path}`;
+  const returnPolicy = buildReturnPolicySchema(category);
   return (
     <JsonLd
       data={{
@@ -249,6 +253,7 @@ export function ProductJsonLd({
                 price,
                 priceCurrency: "JOD",
                 availability: availabilityBySchemaStatus[status],
+                ...(returnPolicy ? { hasMerchantReturnPolicy: returnPolicy } : {}),
               },
             }
           : {}),
