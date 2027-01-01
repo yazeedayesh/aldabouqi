@@ -9,7 +9,7 @@ import { verifyPassword } from "@/lib/password";
  * a single-admin panel — only touch it once a minute per session. */
 const LAST_SEEN_THROTTLE_MS = 60_000;
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, auth } = NextAuth({
   // Vercel Preview URLs change on every deploy, and `next start` locally has
   // no fixed host either — Auth.js's default host-trust check rejects both,
   // throwing UntrustedHost on every login attempt (found while QA-testing
