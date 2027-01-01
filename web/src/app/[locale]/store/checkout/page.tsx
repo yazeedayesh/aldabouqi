@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { PageHero } from "@/components/layout/page-hero";
 import { getDb } from "@/db";
 import { products } from "@/db/schema";
@@ -9,17 +9,9 @@ import type { Locale } from "@/i18n/routing";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/store/checkout">) {
   const { locale } = await params;
-  // Deliberately NOT built via buildMetadata(): that helper always sets
-  // alternates.canonical / openGraph.url to the bare, query-less path
-  // (metadata can't carry the required ?product= query) — which told
-  // Google the canonical URL for this content is /store/checkout, a URL
-  // that notFound()s below on every direct visit. Google kept re-crawling
-  // that stated canonical and Search Console kept flagging it as a 404.
-  // robots:noindex alone (the previous fix) doesn't stop that: noindex
-  // controls indexing, not whether Google verifies a declared canonical.
-  // Omitting canonical/og:url here removes the signal causing the
-  // re-crawl in the first place — nothing should ever link to or share
-  // this bare URL anyway.
+  // Deliberately NOT built via buildMetadata(): that helper always declares
+  // the bare, query-less path as canonical, and that URL has nothing to check
+  // out — it redirects to the store.
   return {
     title: locale === "en" ? "Checkout | Aldabouqi Used Furniture" : "إتمام الطلب | شركة الدابوقي",
     description:
@@ -38,12 +30,17 @@ export default async function CheckoutPage({
   const { product: slug } = await searchParams;
   setRequestLocale(locale);
 
-  if (typeof slug !== "string") notFound();
+  // Temporary redirects, not 404s: Google already knows the bare URL, and a
+  // visitor with a stale link is better off in the store than on an error.
+  if (typeof slug !== "string") return redirect({ href: "/store", locale: locale as Locale });
 
   const [product] = await getDb().select().from(products).where(eq(products.slug, slug));
-  // COD checkout requires a known price — "price on request" items only
-  // ever offer the WhatsApp CTA, so direct/stale links here 404 too.
-  if (!product || product.status !== "available" || product.price == null) notFound();
+  if (!product || product.visibility === "draft") return redirect({ href: "/store", locale: locale as Locale });
+  // COD checkout requires an available piece with a known price. Otherwise
+  // its own page shows the real state (sold, reserved, price on request).
+  if (product.status !== "available" || product.price == null) {
+    return redirect({ href: `/store/${product.category}/${product.slug}`, locale: locale as Locale });
+  }
 
   const title = locale === "en" ? "Checkout" : "إتمام الطلب";
   const productTitle = locale === "en" ? product.titleEn : product.titleAr;
