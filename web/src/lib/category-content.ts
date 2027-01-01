@@ -59,24 +59,24 @@ export const categoryContent: Record<string, CategoryContent> = {
     faqAr: [
       { question: "هل تبيعون بالقطعة أو طقم كامل بس؟", answer: "الاثنين متوفرين — تقدر تشتري قطعة وحدة أو تجهيز مكتب كامل حسب احتياجك." },
       { question: "هل تشترون أثاث مكتبي من شركات بتسكر أو بتنقل؟", answer: "نعم، من أهم خدماتنا شراء تجهيزات المكاتب كاملة عند الإغلاق أو النقل — تواصل معنا لتفاصيل الأسعار." },
-      { question: "هل في ضمان على القطع؟", answer: "كل قطعة توصف بحالتها الفعلية بصدق، وتقدر تعاينها بنفسك قبل الشراء." },
+      { question: "هل في ضمان على القطع؟", answer: "كل قطعة توصف بحالتها الفعلية بصدق، وتقدر تعاينها بنفسك قبل الشراء. الأثاث المستعمل ما بيترجع بعد ما توخذه." },
     ],
     faqEn: [
       { question: "Do you sell single pieces or only full sets?", answer: "Both — buy a single piece or fit out an entire office, depending on what you need." },
       { question: "Do you buy office furniture from companies closing or relocating?", answer: "Yes, that's one of our core services — buying a full office setup during closure or relocation. Message us for pricing." },
-      { question: "Is there a warranty on pieces?", answer: "Every piece is honestly described by its real condition, and you're welcome to inspect it yourself before buying." },
+      { question: "Is there a warranty on pieces?", answer: "Every piece is honestly described by its real condition, and you're welcome to inspect it yourself before buying. Used furniture can't be returned once you take it." },
     ],
   },
   appliances: {
     introAr: "أجهزة كهربائية منزلية مستعملة ومفحوصة كهربائياً: ثلاجات، غسالات، مكيفات، وتلفزيونات. كل جهاز بنتأكد من شغله قبل ما نعرضه.",
     introEn: "Used home appliances, electrically checked before listing: refrigerators, washing machines, air conditioners, and TVs. We confirm every unit actually works before it goes up.",
     faqAr: [
-      { question: "هل الأجهزة مضمونة الشغل؟", answer: "نتأكد من فحص كل جهاز كهربائياً قبل النشر، ونذكر أي ملاحظة على حالته بصدق." },
+      { question: "هل الأجهزة مضمونة الشغل؟", answer: "نتأكد من فحص كل جهاز كهربائياً قبل النشر، ونذكر أي ملاحظة على حالته بصدق. ومعك 10 أيام فحص، إذا طلع فيه عطل بترجّعه." },
       { question: "بتشترون أجهزة كهربائية مستعملة؟", answer: "نعم، أرسل صور الجهاز ورقم الموديل إن أمكن عبر واتساب وبنقيّمه فوراً." },
       { question: "هل التوصيل والتركيب متوفر؟", answer: "التوصيل متوفر لجميع مناطق عمان، والتركيب (مثل المكيفات) بيتفق عليه بشكل منفصل حسب الجهاز." },
     ],
     faqEn: [
-      { question: "Are the appliances guaranteed to work?", answer: "Every appliance is electrically tested before listing, and any issue is disclosed honestly." },
+      { question: "Are the appliances guaranteed to work?", answer: "Every appliance is electrically tested before listing, and any issue is disclosed honestly. You also get 10 days to test it, and can return it if it turns out to be faulty." },
       { question: "Do you buy used appliances?", answer: "Yes — send photos and the model number if you have it via WhatsApp for an instant valuation." },
       { question: "Is delivery and installation available?", answer: "Delivery covers all of Amman; installation (e.g. for AC units) is arranged separately depending on the appliance." },
     ],
@@ -127,12 +127,12 @@ export const categoryContent: Record<string, CategoryContent> = {
     introAr: "إلكترونيات مستعملة مفحوصة قبل النشر: تلفزيونات ومكيفات بشكل أساسي، بحالة عمل مؤكدة وسعر أقل من الجديد.",
     introEn: "Used electronics checked before listing — mainly TVs and air conditioners — confirmed working, at a price below new.",
     faqAr: [
-      { question: "هل الجهاز مضمون الشغل؟", answer: "نتأكد من تشغيل كل جهاز إلكتروني قبل نشره، ونذكر أي ملاحظة على حالته بصدق." },
+      { question: "هل الجهاز مضمون الشغل؟", answer: "نتأكد من تشغيل كل جهاز إلكتروني قبل نشره، ونذكر أي ملاحظة على حالته بصدق. ومعك 10 أيام فحص، إذا طلع فيه عطل بترجّعه." },
       { question: "بتشترون إلكترونيات مستعملة؟", answer: "نعم، أرسل صور الجهاز ورقم الموديل إن وجد عبر واتساب للتقييم الفوري." },
       { question: "هل التركيب متوفر (مثل المكيف)؟", answer: "التركيب بيتفق عليه بشكل منفصل حسب نوع الجهاز والمنطقة." },
     ],
     faqEn: [
-      { question: "Is the device guaranteed to work?", answer: "We confirm every electronic item actually powers on and works before listing it, and disclose any issue honestly." },
+      { question: "Is the device guaranteed to work?", answer: "We confirm every electronic item actually powers on and works before listing it, and disclose any issue honestly. You also get 10 days to test it, and can return it if it turns out to be faulty." },
       { question: "Do you buy used electronics?", answer: "Yes — send photos and the model number if available via WhatsApp for an instant valuation." },
       { question: "Is installation available (e.g. for an AC unit)?", answer: "Installation is arranged separately depending on the device and your area." },
     ],
