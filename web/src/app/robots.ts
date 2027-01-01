@@ -19,8 +19,10 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: ["/admin", "/api", ...STORE_QUERY_PARAM_DISALLOW] },
-      { userAgent: "Googlebot", allow: "/", disallow: STORE_QUERY_PARAM_DISALLOW, crawlDelay: 5 },
-      { userAgent: "Bingbot", allow: "/", disallow: STORE_QUERY_PARAM_DISALLOW, crawlDelay: 5 },
+      // A crawler obeys only the most specific group that names it, so
+      // /admin and /api have to be repeated here — "*" doesn't carry over.
+      { userAgent: "Googlebot", allow: "/", disallow: ["/admin", "/api", ...STORE_QUERY_PARAM_DISALLOW], crawlDelay: 5 },
+      { userAgent: "Bingbot", allow: "/", disallow: ["/admin", "/api", ...STORE_QUERY_PARAM_DISALLOW], crawlDelay: 5 },
       { userAgent: "MJ12bot", disallow: "/" },
       { userAgent: "AhrefsBot", allow: "/", disallow: STORE_QUERY_PARAM_DISALLOW, crawlDelay: 30 },
       { userAgent: "SemrushBot", allow: "/", disallow: STORE_QUERY_PARAM_DISALLOW, crawlDelay: 30 },

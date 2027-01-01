@@ -65,17 +65,10 @@ const AREA_URL_PATTERN = /^(\/en)?\/buy-used-furniture-([a-z0-9-]+)$/;
 // 308 it to the current page instead of leaving link equity to die.
 const LEGACY_HOME_FURNITURE_PATTERN = /^(\/en)?\/service-buy-used-home-furniture$/;
 
-// Products removed entirely from the catalog (not just marked "sold" --
-// see [category]/[slug]/page.tsx: "sold" status still renders normally
-// with a badge). Site policy (owner brief, 2026-09-05 section 10.1 item 6):
-// a permanently-removed product's URL gets a 301 to its category page
-// instead of a bare 404, so backlinks/link equity aren't thrown away.
-// Add an entry here whenever a product is deleted outright rather than
-// marked sold. First case: washing-machine-1 (Search Console flagged
-// it "Not found (404)").
-const REMOVED_PRODUCTS: Array<{ pattern: RegExp; category: string }> = [
-  { pattern: new RegExp("^(/en)?/store/appliances/washing-machine-1$"), category: "appliances" },
-];
+// Cloudflare's email-obfuscation link, left over from when the domain was
+// proxied through it. Google still has the URL; the contact page is where
+// the address it used to reveal lives.
+const CLOUDFLARE_EMAIL_PATH = "/cdn-cgi/l/email-protection";
 
 export default async function middleware(request: NextRequest) {
   const legacyMatch = LEGACY_HOME_FURNITURE_PATTERN.exec(request.nextUrl.pathname);
@@ -83,18 +76,15 @@ export default async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = `${legacyMatch[1] ?? ""}/buy-used-home-furniture`;
     return NextResponse.redirect(url, 308);
-    }
+  }
 
-    for (const { pattern, category } of REMOVED_PRODUCTS) {
-      const removedMatch = pattern.exec(request.nextUrl.pathname);
-      if (removedMatch) {
-        const url = request.nextUrl.clone();
-        url.pathname = (removedMatch[1] ?? "") + "/store/" + category;
-        return NextResponse.redirect(url, 301);
-      }
-    }
+  if (request.nextUrl.pathname === CLOUDFLARE_EMAIL_PATH) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/contact";
+    return NextResponse.redirect(url, 308);
+  }
 
-    // Canonical domain is www (SITE_URL) — both aldabouqi.com and
+  // Canonical domain is www (SITE_URL) — both aldabouqi.com and
   // www.aldabouqi.com serve the site independently otherwise, which an
   // SEO crawl flagged as duplicate-domain content (site owner,
   // 2026-09-11). A vercel.json `has: [{type: "host", ...}]` redirect

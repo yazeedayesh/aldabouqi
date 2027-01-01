@@ -263,6 +263,8 @@ function AskTile({
       <p className="text-sm text-primary-dark">{content.notFoundBody}</p>
       <a
         href={href}
+        // May carry ?need=, and /store query URLs are blocked in robots.txt.
+        rel="nofollow"
         className="flex h-11 items-center justify-center rounded-full bg-ink px-5 text-sm font-bold text-ink-foreground"
       >
         {content.notFoundCta}

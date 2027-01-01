@@ -10,7 +10,8 @@ type Crumb = { href: string; label: string };
  * with `fill` + explicit `sizes` keeps this CLS-safe regardless of image
  * load timing — the space is reserved by the wrapper, not the image.
  * `priority` is intentional: this is the page's above-the-fold LCP element
- * whenever it's used.
+ * whenever it's used. Since Next.js 16 `priority` only preloads — without
+ * fetchPriority the browser still queues the image behind the fonts.
  */
 export function PageHero({
   title,
@@ -66,6 +67,7 @@ export function PageHero({
           alt={image.alt}
           fill
           priority
+          fetchPriority="high"
           sizes="100vw"
           className="object-cover"
         />

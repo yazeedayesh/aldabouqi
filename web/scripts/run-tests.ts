@@ -4,6 +4,7 @@
 import { buildKit } from "../src/lib/budget-kit";
 import { normalizeSearchQuery, matchesSearchWords } from "../src/lib/search-normalize";
 import { formatItemCount } from "../src/lib/format-count";
+import { buildProductMetaDescription, buildProductMetaTitle } from "../src/lib/product-meta";
 import { isStorePath, isStoreListingPath } from "../src/lib/store-path";
 
 let passed = 0;
@@ -53,6 +54,28 @@ check(
   matchesSearchWords("طقم كنب أمريكي 7 مقاعد", normalizeSearchQuery("كنب ٨")),
   false
 );
+
+// product <title>/description (Search Console + SEO audit, 2027-01-01).
+check(
+  "product title: approved pattern when it fits",
+  buildProductMetaTitle({ title: "تخت مزدوج مع فرشة", price: 160, category: "bedrooms", locale: "ar" }),
+  "تخت مزدوج مع فرشة، أثاث مستعمل للبيع في عمّان - 160 د.أ | الدابوقي"
+);
+check(
+  "product title: no emoji, and shorter pattern when long",
+  buildProductMetaTitle({ title: "Complete Bedroom Set in Excellent Condition 🛏️✨", price: 225, category: "bedrooms", locale: "en" }),
+  "Complete Bedroom Set in Excellent Condition, Used | Aldabouqi"
+);
+check(
+  "product title: unknown price is never mentioned",
+  buildProductMetaTitle({ title: "غسالة", price: null, category: "appliances", locale: "ar" }),
+  "غسالة، أجهزة مستعملة | الدابوقي"
+);
+check("meta description: short text is unchanged", buildProductMetaDescription("وصف قصير"), "وصف قصير");
+{
+  const out = buildProductMetaDescription("كلمة\n• ".repeat(80));
+  check("meta description: long text fits, one line, no bullets", [out.length <= 155, /[\n•]/.test(out)], [true, false]);
+}
 
 // item-count Arabic numeral agreement (brief §2.2.b).
 check("formatItemCount(1, ar)", formatItemCount(1, "ar"), "قطعة وحدة");

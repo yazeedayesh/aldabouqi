@@ -221,7 +221,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_468px] lg:items-start">
-          <div className="pt-2 lg:pt-6">
+          {/* min-w-0: the search input's default width otherwise stretches
+              this column past a phone's screen and clips the headline. */}
+          <div className="min-w-0 pt-2 lg:pt-6">
             <span className="rise d1 mb-5 inline-flex w-fit items-center gap-2 rounded-full bg-ink px-4.5 py-2.5 text-xs font-bold text-ink-foreground sm:text-[13.5px]">
               <span className="animate-whatsapp-pulse size-2 rounded-full bg-vivid" />
               {c.heroBadge}
@@ -267,8 +269,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   alt={c.heroWorkAlt}
                   fill
                   priority
+                  fetchPriority="high"
                   className="object-cover"
-                  sizes="468px"
+                  // Both hero variants are in the HTML and both are preloaded,
+                  // whichever one CSS hides — so each asks for a 1px image on
+                  // the breakpoint where it isn't shown, instead of a phone
+                  // downloading the desktop copy too.
+                  sizes="(max-width: 1023px) 1px, 468px"
                 />
               </div>
             </div>
@@ -294,9 +301,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           </div>
 
           {/* Mobile: plain image + stat pills */}
-          <div className="lg:hidden">
+          <div className="min-w-0 lg:hidden">
             <div className="relative h-[240px] overflow-hidden rounded-[24px]">
-              <Image src="/img/hero/furntuer.webp" alt={c.heroWorkAlt} fill priority className="object-cover" sizes="100vw" />
+              <Image src="/img/hero/furntuer.webp" alt={c.heroWorkAlt} fill priority fetchPriority="high" className="object-cover" sizes="(min-width: 1024px) 1px, calc(100vw - 24px)" />
               <div className="fl-2 absolute bottom-3 flex items-center gap-2 rounded-2xl bg-card px-3.5 py-2.5 shadow-lg" style={{ insetInlineStart: "12px" }}>
                 <span className="font-heading text-2xl font-black leading-none tracking-tight text-primary">
                   {c.ratingValue}

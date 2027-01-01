@@ -80,6 +80,7 @@ export function ProductGallery({
                 alt={img.alt || title}
                 fill
                 priority={i === 0}
+                fetchPriority={i === 0 ? "high" : undefined}
                 loading={i === 0 ? undefined : "lazy"}
                 sizes="(min-width: 1024px) 55vw, 100vw"
                 className="object-cover"

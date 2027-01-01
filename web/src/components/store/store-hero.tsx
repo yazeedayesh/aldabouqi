@@ -70,6 +70,8 @@ export function StoreHero({
               <Link
                 key={term}
                 href={{ pathname: "/store", query: { q: term } }}
+                // Search-result URLs are blocked in robots.txt on purpose.
+                rel="nofollow"
                 className="flex h-11 shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] border-border px-[18px] text-[15px] font-semibold hover:border-ink"
               >
                 {term}
@@ -86,6 +88,7 @@ export function StoreHero({
                 alt={featured.imageAlt}
                 fill
                 priority
+                fetchPriority="high"
                 sizes="(min-width: 1024px) 58vw, 100vw"
                 className="object-cover"
               />
