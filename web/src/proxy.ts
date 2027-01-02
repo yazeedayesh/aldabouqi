@@ -4,6 +4,7 @@ import { routing } from "./i18n/routing";
 import { getAreaBySlug } from "./lib/areas";
 import { getCachedProducts } from "./lib/store-data";
 import { renderStoreUnavailableHtml } from "./lib/store-unavailable-html";
+import { LANDING_PATH } from "./lib/constants";
 import type { NextRequest } from "next/server";
 
 // Proxy (this file) always runs on the Node.js runtime, so it can safely
@@ -95,6 +96,10 @@ export default async function middleware(request: NextRequest) {
     url.hostname = "www.aldabouqi.com";
     return NextResponse.redirect(url, 308);
   }
+
+  // Ads landing page (app/afsh-cash): Arabic only, with its own root layout,
+  // so next-intl must not rewrite it to /ar/afsh-cash.
+  if (request.nextUrl.pathname === LANDING_PATH) return NextResponse.next();
 
   if (STORE_LISTING_PATTERN.test(request.nextUrl.pathname)) {
     const healthy = await isStoreDataHealthy();
