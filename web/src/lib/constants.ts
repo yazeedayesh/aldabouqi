@@ -47,6 +47,10 @@ export const STORE_WHATSAPP = {
   display: "+962 78 848 4091",
 } as const;
 
+// "عفش كاش" Google Ads landing page. Its visitors are sellers, but it uses
+// STORE_WHATSAPP's number (site owner request, 2027-01-02).
+export const LANDING_PATH = "/afsh-cash";
+
 export const ANALYTICS = {
   ga4MeasurementId: "G-9FH7PMRW14",
   metaPixelId: "2346895512405626",
@@ -56,6 +60,7 @@ export const ANALYTICS = {
 // Google Ads conversion actions — seller line only (BUSINESS.phoneE164).
 // STORE_WHATSAPP traffic is GA4-only, never an Ads conversion (site owner
 // rule, 2026-12: ads budget is for furniture-buying leads, not store sales).
+// Exception: on LANDING_PATH that number takes seller leads, so it converts.
 export const GOOGLE_ADS_CONVERSION_LABELS = {
   whatsapp: "wBXwCJvCsdUdEPLlt9lE",
   call: "xzsuCJ7CsdUdEPLlt9lE",
