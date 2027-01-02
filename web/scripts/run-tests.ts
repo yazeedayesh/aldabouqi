@@ -6,6 +6,7 @@ import { normalizeSearchQuery, matchesSearchWords } from "../src/lib/search-norm
 import { formatItemCount } from "../src/lib/format-count";
 import { buildProductMetaDescription, buildProductMetaTitle } from "../src/lib/product-meta";
 import { buildReturnPolicySchema } from "../src/lib/return-policy";
+import { contactAudience } from "../src/lib/ads-tracking";
 import { isStorePath, isStoreListingPath } from "../src/lib/store-path";
 
 let passed = 0;
@@ -103,6 +104,11 @@ check("isStoreListingPath('/store/salons')", isStoreListingPath("/store/salons")
 check("isStoreListingPath('/store/salons/some-slug') (product page)", isStoreListingPath("/store/salons/some-slug"), false);
 check("isStoreListingPath('/store/checkout')", isStoreListingPath("/store/checkout"), false);
 check("isStoreListingPath('/store/order-confirmation/abc')", isStoreListingPath("/store/order-confirmation/abc"), false);
+
+// Ads conversions: the store number only counts on the landing page (2027-01-02).
+check("contactAudience: store number on the landing page", contactAudience("962788484091", "/afsh-cash"), "landing");
+check("contactAudience: store number elsewhere", contactAudience("962788484091", "/store"), "store");
+check("contactAudience: seller number", contactAudience("962796983994", "/"), "seller");
 
 console.log(`\n${passed}/${passed + failed} checks passed.`);
 if (failed > 0) process.exitCode = 1;
