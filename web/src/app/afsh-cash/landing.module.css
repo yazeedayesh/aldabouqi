@@ -54,7 +54,7 @@
 .page .phone { display: flex; align-items: center; min-height: 44px; color: var(--wine); font-size: 18px; font-weight: 600; white-space: nowrap; }
 
 .hero { display: grid; gap: 20px; padding-block: 36px 28px; }
-.hero h1 { font-size: clamp(33px, 4.7vw, 62px); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.hero h1 { font-size: clamp(30px, 3.9vw, 52px); font-weight: 600; line-height: 1.45; text-wrap: balance; }
 .heroSide { display: flex; flex-direction: column; gap: 20px; }
 .heroSide p { color: var(--soft); font-size: 18px; }
 .heroButtons { display: flex; gap: 10px; }
