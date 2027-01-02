@@ -4,7 +4,7 @@
 // GA4-only (site owner rule, 2026-12: see constants.ts's
 // GOOGLE_ADS_CONVERSION_LABELS comment). Reuses the gtag already loaded by
 // the root layout — never loads gtag.js again here.
-import { ANALYTICS, BUSINESS, GOOGLE_ADS_CONVERSION_LABELS, STORE_WHATSAPP } from "@/lib/constants";
+import { ANALYTICS, BUSINESS, GOOGLE_ADS_CONVERSION_LABELS, LANDING_PATH, STORE_WHATSAPP } from "@/lib/constants";
 
 const SELLER_PHONE_DIGITS = BUSINESS.whatsappNumber; // "962796983994"
 const STORE_PHONE_DIGITS = STORE_WHATSAPP.e164.replace(/\D/g, ""); // "962788484091"
@@ -43,6 +43,13 @@ function parseContactHref(href: string): { kind: ContactKind; phoneDigits: strin
   return null;
 }
 
+/** The store number means a seller on the ads landing page, a buyer elsewhere. */
+export function contactAudience(phoneDigits: string, pathname: string) {
+  if (phoneDigits === SELLER_PHONE_DIGITS) return "seller";
+  if (phoneDigits === STORE_PHONE_DIGITS) return pathname === LANDING_PATH ? "landing" : "store";
+  return "other";
+}
+
 // A WhatsApp tab-open + a tel: click can both land on the same link in
 // quick succession (e.g. a double-tap); collapse those into one event/
 // conversion instead of double-counting.
@@ -65,12 +72,7 @@ export function trackContact(href: string) {
   lastKey = key;
   lastAtMs = now;
 
-  const audience =
-    contact.phoneDigits === SELLER_PHONE_DIGITS
-      ? "seller"
-      : contact.phoneDigits === STORE_PHONE_DIGITS
-        ? "store"
-        : "other";
+  const audience = contactAudience(contact.phoneDigits, window.location.pathname);
 
   gtag("event", contact.kind === "whatsapp" ? "whatsapp_click" : "call_click", {
     send_to: ANALYTICS.ga4MeasurementId,
@@ -78,7 +80,7 @@ export function trackContact(href: string) {
     page_path: window.location.pathname,
   });
 
-  if (audience === "seller") {
+  if (audience === "seller" || audience === "landing") {
     gtag("event", "conversion", {
       send_to: `${ANALYTICS.googleAdsId}/${GOOGLE_ADS_CONVERSION_LABELS[contact.kind]}`,
       value: 1.0,
