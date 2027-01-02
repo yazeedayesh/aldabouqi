@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCachedCategories, getCachedProducts } from "@/lib/store-data";
 import { areas } from "@/lib/areas";
-import { SITE_URL } from "@/lib/constants";
+import { LANDING_PATH, SITE_URL } from "@/lib/constants";
 
 // Static routes that have a real bilingual pair (both rendered by
 // [locale]/.../page.tsx with hasEnglishVariant left at its default true).
@@ -47,6 +47,9 @@ function bilingualEntry(path: string, lastModified?: Date): MetadataRoute.Sitema
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = bilingualPaths.flatMap((path) => bilingualEntry(path));
+
+  // Arabic-only ads landing page, so no hreflang alternates.
+  entries.push({ url: `${SITE_URL}${LANDING_PATH}` });
 
   // The 36 neighborhood pages now have real English content too
   // (site owner request, 2026-09-10).
